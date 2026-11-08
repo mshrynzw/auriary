@@ -22,6 +22,13 @@ import {
   updateBankTransactionMemoAction,
   updateBankTransactionPurposeAction,
 } from '@/app/actions/bank-transaction';
+import { WeekdayAxisTick } from '@/components/charts/chart-date-axis';
+import { WeekdayDate } from '@/components/weekday-date';
+import {
+  dailyAxisInterval,
+  dailyAxisMeasureLabel,
+  formatDailyAxisLabel,
+} from '@/lib/chart-axis-date';
 import { bankTransactionCsv } from '@/lib/bank-transaction-csv';
 import { bankTransactionMemoMaxLength, type BankTransactionRow } from '@/schemas';
 import {
@@ -335,7 +342,7 @@ function aggregateDaily(transactions: BankTransactionRow[]): ChartPoint[] {
     const key = row.txn_date;
     const existing = map.get(key) ?? {
       date: key,
-      dateLabel: format(new Date(`${key}T00:00:00`), 'M/d', { locale: ja }),
+      dateLabel: formatDailyAxisLabel(new Date(`${key}T00:00:00`)),
       paymentTotal: 0,
       depositTotal: 0,
       actualBalance: null,
@@ -407,7 +414,7 @@ function buildBalanceSeries(
     const today = new Date();
     points.push({
       date: toDateText(today),
-      dateLabel: format(today, 'M/d', { locale: ja }),
+      dateLabel: formatDailyAxisLabel(today),
       paymentTotal: 0,
       depositTotal: 0,
       actualBalance: balance,
@@ -451,7 +458,7 @@ function buildBalanceSeries(
     balance += scheduledDeposit - totalPayment;
     points.push({
       date: toDateText(date),
-      dateLabel: format(date, 'M/d', { locale: ja }),
+      dateLabel: formatDailyAxisLabel(date),
       paymentTotal: totalPayment,
       depositTotal: scheduledDeposit,
       actualBalance: null,
@@ -1405,13 +1412,17 @@ export function IncomeExpenseView({
             <ResponsiveContainer width="100%" height={380}>
               <ComposedChart
                 data={displayChartData}
-                margin={{ top: 5, right: 30, left: 0, bottom: 24 }}
+                margin={{ top: 5, right: 30, left: 0, bottom: 8 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.129 0.042 264.695)" />
                 <XAxis
                   dataKey="dateLabel"
-                  tick={{ fontSize: 12, fill: 'oklch(0.129 0.042 264.695)' }}
+                  tick={<WeekdayAxisTick fontSize={11} fill="oklch(0.129 0.042 264.695)" />}
                   stroke="oklch(0.129 0.042 264.695)"
+                  height={48}
+                  interval={dailyAxisInterval(displayChartData.length)}
+                  tickFormatter={(value) => dailyAxisMeasureLabel(String(value))}
+                  minTickGap={2}
                 />
                 <YAxis
                   yAxisId="amount"
@@ -1579,7 +1590,10 @@ export function IncomeExpenseView({
                     className={dateGroupIndex % 2 === 0 ? 'bg-sky-50/40 dark:bg-sky-950/40' : ''}
                   >
                     <TableCell>
-                      {format(new Date(`${row.txn_date}T00:00:00`), 'yyyy/MM/dd', { locale: ja })}
+                      <WeekdayDate
+                        date={new Date(`${row.txn_date}T00:00:00`)}
+                        pattern="yyyy/MM/dd (E)"
+                      />
                     </TableCell>
                     <TableCell
                       className={row.txn_type === '支払' ? 'text-red-600' : 'text-cyan-600'}

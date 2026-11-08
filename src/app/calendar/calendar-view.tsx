@@ -1,11 +1,17 @@
 'use client';
 
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar, CalendarDayButton } from '@/components/ui/calendar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
+import { WeekdayDate } from '@/components/weekday-date';
 import { cn } from '@/lib/utils';
-import { useState } from 'react';
+import {
+  CHART_AXIS_SATURDAY_FILL,
+  CHART_AXIS_SUNDAY_FILL,
+  weekendColor,
+} from '@/lib/chart-axis-date';
+import { useState, type ComponentProps } from 'react';
 import { format } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import Link from 'next/link';
@@ -31,6 +37,25 @@ type CalendarViewProps = {
   diaries: Diary[];
 };
 
+function weekdayLabel(children: ComponentProps<'th'>['children']): string {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (Array.isArray(children)) return children.map((child) => weekdayLabel(child)).join('');
+  return '';
+}
+
+function CalendarWeekday(props: ComponentProps<'th'>) {
+  const label = weekdayLabel(props.children);
+  const color =
+    label === '日' ? CHART_AXIS_SUNDAY_FILL : label === '土' ? CHART_AXIS_SATURDAY_FILL : undefined;
+  return <th {...props} style={color ? { ...props.style, color } : props.style} />;
+}
+
+function CalendarWeekendDayButton(props: ComponentProps<typeof CalendarDayButton>) {
+  const color = weekendColor(props.day.date);
+  const highlighted = Boolean(props.modifiers.selected || props.modifiers.hasDiary);
+  return <CalendarDayButton {...props} style={color && !highlighted ? { color } : props.style} />;
+}
+
 export function CalendarView({ diaries }: CalendarViewProps) {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
 
@@ -55,6 +80,7 @@ export function CalendarView({ diaries }: CalendarViewProps) {
         <CardContent>
           <Calendar
             mode="single"
+            locale={ja}
             selected={selectedDate}
             onSelect={setSelectedDate}
             modifiers={{
@@ -64,6 +90,10 @@ export function CalendarView({ diaries }: CalendarViewProps) {
               hasDiary: 'bg-primary text-primary-foreground',
             }}
             className="rounded-md border"
+            components={{
+              Weekday: CalendarWeekday,
+              DayButton: CalendarWeekendDayButton,
+            }}
           />
         </CardContent>
       </Card>
@@ -72,9 +102,11 @@ export function CalendarView({ diaries }: CalendarViewProps) {
         <CardHeader>
           <CardTitle>選択日の日記</CardTitle>
           <CardDescription>
-            {selectedDate
-              ? format(selectedDate, 'yyyy年M月d日 (E)', { locale: ja })
-              : '日付を選択してください'}
+            {selectedDate ? (
+              <WeekdayDate date={selectedDate} pattern="yyyy年M月d日 (E)" />
+            ) : (
+              '日付を選択してください'
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -14,6 +14,7 @@ import { ja } from 'date-fns/locale';
 import { Calendar, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { type DiaryRow } from '@/schemas';
 import { SentimentText } from '@/components/diary/sentiment-text';
+import { WeekdayDate } from '@/components/weekday-date';
 
 type DiaryPreviewDialogProps = {
   diary: DiaryRow | null;
@@ -39,7 +40,7 @@ export function DiaryPreviewDialog({ diary, open, onOpenChange }: DiaryPreviewDi
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl">
-            {format(new Date(diary.journal_date), 'yyyy年M月d日 (E)', { locale: ja })}
+            <WeekdayDate date={new Date(diary.journal_date)} pattern="yyyy年M月d日 (E)" />
           </DialogTitle>
           <DialogDescription className="flex items-center gap-2">
             <Calendar className="h-4 w-4" />

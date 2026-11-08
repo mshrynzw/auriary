@@ -24,6 +24,12 @@ import {
 } from 'recharts';
 import { endOfWeek, format, startOfWeek } from 'date-fns';
 import { ja } from 'date-fns/locale';
+import { WeekdayAxisTick } from '@/components/charts/chart-date-axis';
+import {
+  dailyAxisInterval,
+  dailyAxisMeasureLabel,
+  formatDailyAxisLabel,
+} from '@/lib/chart-axis-date';
 import { type BankTransactionRow, type DiaryRow } from '@/schemas';
 
 type ChartProps = {
@@ -382,7 +388,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
 
       return {
         date,
-        dateLabel: format(date, 'M/d', { locale: ja }),
+        dateLabel: formatDailyAxisLabel(date),
         mood: d.mood,
         sleepHours,
         sleepQuality: d.sleep_quality,
@@ -428,7 +434,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
 
       return {
         date,
-        dateLabel: format(date, 'M/d', { locale: ja }),
+        dateLabel: formatDailyAxisLabel(date),
         mood: diary?.mood ?? null,
         sleepHours: diary?.sleepHours ?? null,
         sleepQuality: diary?.sleepQuality ?? null,
@@ -539,16 +545,32 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
         <ResponsiveContainer width="100%" height={400}>
           <ComposedChart
             data={clippedDisplayData}
-            margin={{ top: 5, right: 30, left: 0, bottom: 60 }}
+            margin={{ top: 5, right: 30, left: 0, bottom: granularity === 'daily' ? 8 : 60 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.129 0.042 264.695)" />
             <XAxis
               dataKey="dateLabel"
-              tick={{ fontSize: 12, fill: 'oklch(0.129 0.042 264.695)' }}
+              tick={
+                <WeekdayAxisTick
+                  fontSize={granularity === 'daily' ? 11 : 12}
+                  fill="oklch(0.129 0.042 264.695)"
+                />
+              }
               stroke="oklch(0.129 0.042 264.695)"
-              angle={-45}
-              textAnchor="end"
-              height={80}
+              angle={granularity === 'daily' ? 0 : -45}
+              textAnchor={granularity === 'daily' ? 'middle' : 'end'}
+              height={granularity === 'daily' ? 48 : 80}
+              interval={
+                granularity === 'daily'
+                  ? dailyAxisInterval(clippedDisplayData.length)
+                  : 'preserveEnd'
+              }
+              tickFormatter={
+                granularity === 'daily'
+                  ? (value) => dailyAxisMeasureLabel(String(value))
+                  : undefined
+              }
+              minTickGap={granularity === 'daily' ? 2 : 5}
             />
             <YAxis
               yAxisId="left"

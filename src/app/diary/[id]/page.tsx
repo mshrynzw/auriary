@@ -7,8 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Pencil, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { ja } from 'date-fns/locale';
 import { SentimentText } from '@/components/diary/sentiment-text';
+import { WeekdayDate } from '@/components/weekday-date';
 import { ScreenHelpButton } from '@/components/layout/screen-help-button';
 
 type PageProps = {
@@ -41,7 +41,11 @@ export default async function DiaryDetailPage({ params }: PageProps) {
             <ScreenHelpButton
               title="日記詳細画面について"
               description="日記詳細画面では、個別の日記を表示します。編集・削除機能も利用できます。"
-              items={['日記本文の表示', '感情スコア（AI分析）・各種スコアの表示', '日記の編集・削除']}
+              items={[
+                '日記本文の表示',
+                '感情スコア（AI分析）・各種スコアの表示',
+                '日記の編集・削除',
+              ]}
             />
             {isAuthenticated && (
               <Link href={`/diary/${diaryId}/edit`} className={buttonVariants()}>
@@ -57,7 +61,7 @@ export default async function DiaryDetailPage({ params }: PageProps) {
             <div className="flex items-start justify-between">
               <div className="space-y-1">
                 <CardTitle className="text-2xl">
-                  {format(new Date(diary.journal_date), 'yyyy年M月d日 (E)', { locale: ja })}
+                  <WeekdayDate date={new Date(diary.journal_date)} pattern="yyyy年M月d日 (E)" />
                 </CardTitle>
                 <CardDescription className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />

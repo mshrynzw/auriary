@@ -17,8 +17,8 @@ import {
   startOfMonth,
   subMonths,
 } from 'date-fns';
-import { ja } from 'date-fns/locale';
 import { Loader2 } from 'lucide-react';
+import { WeekdayDate } from '@/components/weekday-date';
 import { DiaryPreviewDialog } from './diary-preview-dialog';
 import { DiaryEditDeleteButtons } from '@/components/diary/diary-edit-delete-buttons';
 import { type DiaryRow } from '@/schemas';
@@ -88,8 +88,7 @@ export function DiaryList({
     setBrowseDiaries((current) => {
       const incomingIds = new Set(initialDiaries.map((diary) => diary.id));
       const older = current.filter(
-        (diary) =>
-          !String(diary.journal_date).startsWith(monthKey) && !incomingIds.has(diary.id),
+        (diary) => !String(diary.journal_date).startsWith(monthKey) && !incomingIds.has(diary.id),
       );
       return [...initialDiaries, ...older];
     });
@@ -371,7 +370,7 @@ export function DiaryList({
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
                     <CardTitle className="text-lg">
-                      {format(new Date(diary.journal_date), 'yyyy年M月d日 (E)', { locale: ja })}
+                      <WeekdayDate date={new Date(diary.journal_date)} pattern="yyyy年M月d日 (E)" />
                     </CardTitle>
                   </div>
                   <div className="flex items-center gap-1">

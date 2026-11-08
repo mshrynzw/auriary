@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 import { BookOpen, Calendar, BarChart3, Plus, ArrowRight, Moon } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { ja } from 'date-fns/locale';
 import { SentimentText } from '@/components/diary/sentiment-text';
+import { WeekdayDate } from '@/components/weekday-date';
 import { getAuth } from '@/lib/auth';
 import { DiaryEditDeleteButtons } from '@/components/diary/diary-edit-delete-buttons';
 import { UnifiedChartClient } from './unified-chart-client';
@@ -142,10 +142,7 @@ export default async function DashboardPage() {
               {recentDiaries.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-muted-foreground mb-4">まだ日記がありません</p>
-                  <Link
-                    href="/diary/new"
-                    className={cn(buttonVariants(), 'cursor-pointer')}
-                  >
+                  <Link href="/diary/new" className={cn(buttonVariants(), 'cursor-pointer')}>
                     <Plus className="mr-2 h-4 w-4" />
                     最初の日記を作成
                   </Link>
@@ -159,9 +156,10 @@ export default async function DashboardPage() {
                     >
                       <Link href={`/diary/${diary.id}`} className="min-w-0 flex-1 block">
                         <h3 className="font-semibold mb-1">
-                          {format(new Date(diary.journal_date), 'yyyy年M月d日 (E)', {
-                            locale: ja,
-                          })}
+                          <WeekdayDate
+                            date={new Date(diary.journal_date)}
+                            pattern="yyyy年M月d日 (E)"
+                          />
                         </h3>
                         <div className="text-sm text-muted-foreground line-clamp-2">
                           {diary.note ? (
@@ -202,7 +200,10 @@ export default async function DashboardPage() {
             <CardContent className="space-y-2">
               <Link
                 href="/diary/new"
-                className={cn(buttonVariants({ size: 'lg' }), 'w-full justify-start cursor-pointer')}
+                className={cn(
+                  buttonVariants({ size: 'lg' }),
+                  'w-full justify-start cursor-pointer',
+                )}
               >
                 <Plus className="mr-2 h-4 w-4" />
                 新しい日記を作成
