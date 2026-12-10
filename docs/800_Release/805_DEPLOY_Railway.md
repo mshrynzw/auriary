@@ -120,7 +120,7 @@ curl -X POST "https://your-railway-url.railway.app/analyze" \
 
 ### 環境変数の設定
 
-Next.jsアプリ（Vercel）の環境変数に以下を追加：
+Cloudflare Workers の環境変数に以下を追加：
 
 ```
 NEXT_PUBLIC_SENTIMENT_API_URL=https://your-railway-url.railway.app
@@ -131,7 +131,7 @@ NEXT_PUBLIC_SENTIMENT_API_URL=https://your-railway-url.railway.app
 Railwayの環境変数 `ALLOWED_ORIGINS` に、Next.jsアプリのURLを含める：
 
 ```
-ALLOWED_ORIGINS=https://your-nextjs-app.vercel.app,https://yourdomain.com
+ALLOWED_ORIGINS=https://auriary-production.iq87io25.workers.dev,https://yourdomain.com
 ```
 
 ---

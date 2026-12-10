@@ -176,9 +176,9 @@
 **目的：** 現行の公開手順を示す
 
 - [801_Deploy_Workers.md](./800_Release/801_Deploy_Workers.md)
-  - Cloudflare Workers と D1。遠隔データベースは未作成
-- [800_Deploy_Vercel.md](./800_Release/800_Deploy_Vercel.md)
-  - 以前の Vercel 手順
+  - Cloudflare Workers と D1 へのデプロイ手順（Windows の注意点を含む）
+- [804_DEPLOY_Checklist.md](./800_Release/804_DEPLOY_Checklist.md)
+  - デプロイ前後のチェックリスト
 - [805_DEPLOY_Railway.md](./800_Release/805_DEPLOY_Railway.md)
   - 感情分析 API
 

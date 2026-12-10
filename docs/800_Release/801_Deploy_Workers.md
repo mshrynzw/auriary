@@ -51,12 +51,16 @@ pnpm deploy
 
 ## Windows
 
-シンボリックリンクを作れない Windows では、Workers 向けバンドルの途中でコピーが失敗します。`next build` 自体は成功します。バンドルは、シンボリックリンクを作れる環境で実行します。
+シンボリックリンクを作れない Windows 環境では、OpenNext が `node_modules` のシンボリックリンクをコピーするときに `EPERM` で失敗します（`next build` 自体は成功します）。
+
+基本的には WSL（Windows Subsystem for Linux）や、Windows の開発者モードを有効にしてシンボリックリンクを作成できる環境でビルド・デプロイしてください。
+
+やむを得ず通常の Windows 環境で `pnpm deploy` を実行する場合の注意点と一時回避策:
+
+1. `node_modules/.pnpm/@opennextjs+aws@.../node_modules/@opennextjs/aws/dist/build/copyTracedFiles.js` の `symlinkSync(symlink, to)` の `catch (e)` で `e.code === "EPERM"` のときに、ディレクトリなら `symlinkSync(real, to, "junction")`、ファイルなら `copyFileAndMakeOwnerWritable(real, to)` にフォールバックさせるとビルドを通せます。
+2. デプロイ完了後は、`node_modules` を汚したままにしないようパッチを元に戻してください。
+3. バンドル時に `react-dom` 配下の `scheduler` シンボリックリンクコピーで `EPERM` のエラーログが出ることがありますが、Worker のバンドルとデプロイ自体は完了します。公開後は対象 URL の応答を確認してください。
 
 ## 秘密情報
 
 パスワード、セッション、サービスロール鍵を `NEXT_PUBLIC_` に置かない。Workers の秘密は `wrangler secret` に置く。ログに平文パスワード、パスワードハッシュ、セッショントークンを出さない。
-
-## 以前の手順
-
-Vercel と Supabase への手順は [800_Deploy_Vercel.md](./800_Deploy_Vercel.md) に残しています。現行のデプロイ先ではありません。
