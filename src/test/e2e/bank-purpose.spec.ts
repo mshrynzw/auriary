@@ -33,7 +33,7 @@ test.describe('収支の用途', () => {
 
     await page.goto('/income-expense');
     await page.setInputFiles('input[name="csv"]', csvPath);
-    await page.getByRole('button', { name: '取り込み' }).click();
+    await page.getByRole('button', { name: '取り込み', exact: true }).click();
     await expect(page.getByText('1件を取り込みました（期間は上書き）')).toBeVisible({
       timeout: 20000,
     });
@@ -51,7 +51,7 @@ test.describe('収支の用途', () => {
     const imported = page.getByText('1件を取り込みました（期間は上書き）');
     const importedCount = await imported.count();
     await page.setInputFiles('input[name="csv"]', csvPath);
-    await page.getByRole('button', { name: '取り込み' }).click();
+    await page.getByRole('button', { name: '取り込み', exact: true }).click();
     await expect.poll(async () => imported.count(), { timeout: 20000 }).toBeGreaterThan(importedCount);
     await page.reload();
     await expect(page.getByRole('combobox', { name: '用途' })).toHaveText('食費');

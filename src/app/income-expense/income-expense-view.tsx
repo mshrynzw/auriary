@@ -24,6 +24,7 @@ import {
 } from '@/app/actions/bank-transaction';
 import { WeekdayAxisTick } from '@/components/charts/chart-date-axis';
 import { WeekdayDate } from '@/components/weekday-date';
+import { ManualTransactionModal } from './manual-transaction-modal';
 import {
   dailyAxisInterval,
   dailyAxisMeasureLabel,
@@ -658,6 +659,7 @@ export function IncomeExpenseView({
 }: IncomeExpenseViewProps) {
   const [transactions, setTransactions] = useState<BankTransactionRow[]>(initialTransactions);
   const [isImporting, setIsImporting] = useState(false);
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [currentBalance, setCurrentBalance] = useState(0);
   const [dailyExpense, setDailyExpense] = useState(0);
@@ -1555,17 +1557,30 @@ export function IncomeExpenseView({
         <CardHeader>
           <CardTitle>明細一覧</CardTitle>
           <CardAction>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="cursor-pointer mb-1"
-              onClick={onExportCsv}
-              disabled={transactions.length === 0}
-            >
-              <Download className="h-4 w-4" />
-              CSV書き出し
-            </Button>
+            <div className="flex items-center gap-2 mb-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                onClick={() => setIsManualModalOpen(true)}
+                disabled={!isAuthenticated}
+              >
+                <Plus className="h-4 w-4" />
+                手動取り込み
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                onClick={onExportCsv}
+                disabled={transactions.length === 0}
+              >
+                <Download className="h-4 w-4" />
+                CSV書き出し
+              </Button>
+            </div>
           </CardAction>
         </CardHeader>
         <CardContent>
@@ -1630,6 +1645,13 @@ export function IncomeExpenseView({
           )}
         </CardContent>
       </Card>
+
+      <ManualTransactionModal
+        open={isManualModalOpen}
+        onOpenChange={setIsManualModalOpen}
+        purposes={purposes}
+        onImported={(nextTransactions) => setTransactions(nextTransactions)}
+      />
     </div>
   );
 }

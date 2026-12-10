@@ -5,6 +5,11 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { setBankTransactionPurpose } from '@/lib/bank-purpose';
 import {
+  insertManualBankTransactions,
+  MANUAL_BANK_TRANSACTION_SOURCE,
+  type ManualBankTransactionInput,
+} from '@/lib/bank-transaction-manual';
+import {
   assignPreservedBankFields,
   type PreservedBankTransaction,
 } from '@/lib/bank-transaction-preserve';
@@ -77,8 +82,8 @@ export async function replaceBankTransactionsAction(payload: ImportPayload) {
     const existingRows = readRows(
       await queryAll(
         db,
-        'SELECT id, txn_date, txn_type, amount, description, memo, purpose_id FROM t_bank_transactions WHERE user_id = ? AND txn_date >= ? AND txn_date <= ? AND deleted_at IS NULL ORDER BY id ASC',
-        [user.id, startDate, endDate],
+        'SELECT id, txn_date, txn_type, amount, description, memo, purpose_id FROM t_bank_transactions WHERE user_id = ? AND txn_date >= ? AND txn_date <= ? AND deleted_at IS NULL AND (source_file_name IS NULL OR source_file_name != ?) ORDER BY id ASC',
+        [user.id, startDate, endDate, MANUAL_BANK_TRANSACTION_SOURCE],
       ),
     ).flatMap((row) => {
       const id = readId(row.id);
@@ -103,8 +108,8 @@ export async function replaceBankTransactionsAction(payload: ImportPayload) {
 
     await execute(
       db,
-      'DELETE FROM t_bank_transactions WHERE user_id = ? AND txn_date >= ? AND txn_date <= ?',
-      [user.id, startDate, endDate],
+      'DELETE FROM t_bank_transactions WHERE user_id = ? AND txn_date >= ? AND txn_date <= ? AND (source_file_name IS NULL OR source_file_name != ?)',
+      [user.id, startDate, endDate, MANUAL_BANK_TRANSACTION_SOURCE],
     );
 
     for (const [index, record] of records.entries()) {
@@ -146,6 +151,45 @@ export async function replaceBankTransactionsAction(payload: ImportPayload) {
       error: {
         code: 'INTERNAL_ERROR',
         message: '明細の保存に失敗しました',
+      },
+    };
+  }
+}
+
+export async function createManualBankTransactionsAction(payload: {
+  records: ManualBankTransactionInput[];
+}) {
+  const { user } = await requireAuth();
+
+  try {
+    const db = await getDatabase();
+    const result = await insertManualBankTransactions(db, user.id, payload.records);
+    if (!result.ok) {
+      return {
+        error: {
+          code: result.code,
+          message: result.message,
+        },
+      };
+    }
+
+    const transactions = await listBankTransactions(db, user.id);
+    revalidatePath('/income-expense');
+    revalidatePath('/dashboard');
+    return {
+      success: true,
+      insertedCount: result.insertedCount,
+      transactions,
+    };
+  } catch (error) {
+    console.error(
+      '手動明細の保存に失敗しました',
+      error instanceof Error ? error.message : 'unknown',
+    );
+    return {
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: '手動明細の保存に失敗しました',
       },
     };
   }

@@ -34,7 +34,7 @@ test('ダッシュボードに用途の支出と割合が出て、期間を変�
 
   await page.goto('/income-expense');
   await page.setInputFiles('input[name="csv"]', csvPath);
-  await page.getByRole('button', { name: '取り込み' }).click();
+  await page.getByRole('button', { name: '取り込み', exact: true }).click();
   await expect(page.getByText('1件を取り込みました（期間は上書き）')).toBeVisible({
     timeout: 20000,
   });
