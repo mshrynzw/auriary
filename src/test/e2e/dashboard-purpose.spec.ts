@@ -6,6 +6,24 @@ import { test, expect } from '@playwright/test';
 const csvBase64 =
   'g4yDUoFbg2iL5pWqLI7miPiWvCyO5oi1k/qVdIFAlE4sjuaItZP6lXSBQIyOLI7miLWT+pV0gUCT+iyL4Ip6LJNFl3YKlr6N1yyOeJWlLDIwMjYsMTEsNiwyNzgsU0VWRU4tRUxFVkVOCg==';
 
+function csvForToday() {
+  const source = Buffer.from(csvBase64, 'base64');
+  const marker = Buffer.from('2026,11,6');
+  const index = source.indexOf(marker);
+  if (index < 0) {
+    throw new Error('CSVの日付が見つかりません');
+  }
+  const today = new Date();
+  const replacement = Buffer.from(
+    `${today.getFullYear()},${today.getMonth() + 1},${today.getDate()}`,
+  );
+  return Buffer.concat([
+    source.subarray(0, index),
+    replacement,
+    source.subarray(index + marker.length),
+  ]);
+}
+
 function monthLabel(monthsAgo: number, windowMonths: number) {
   const end = new Date();
   end.setDate(1);
@@ -18,7 +36,7 @@ function monthLabel(monthsAgo: number, windowMonths: number) {
 test('ダッシュボードに用途の支出と割合が出て、期間を変えられる', async ({ page }) => {
   test.setTimeout(120000);
   const csvPath = path.join(os.tmpdir(), `auriary-dashboard-purpose-${Date.now()}.csv`);
-  fs.writeFileSync(csvPath, Buffer.from(csvBase64, 'base64'));
+  fs.writeFileSync(csvPath, csvForToday());
 
   await page.goto('/register');
   await page.fill('input[name="display_name"]', '用途グラフ');
