@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { logoutAction } from '@/app/actions/auth';
+import { appVersion } from '@/lib/app-version';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 type SidberProps = {
@@ -121,6 +122,7 @@ export function Sidber({ displayName, userEmail, initials }: SidberProps) {
               {isLoggingOut ? 'ログアウト中...' : 'ログアウト'}
             </button>
           </div>
+          <p className="px-3 text-xs text-muted-foreground">{appVersion}</p>
         </div>
       </SheetContent>
     </Sheet>

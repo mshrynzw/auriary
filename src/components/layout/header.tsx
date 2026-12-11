@@ -1,3 +1,4 @@
+import { appVersion } from '@/lib/app-version';
 import { getAuth } from '@/lib/auth';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -100,6 +101,7 @@ export async function Header() {
                     </Link>
                     <DropdownMenuSeparator />
                     <LogoutButton />
+                    <p className="px-2 py-1.5 text-xs text-muted-foreground">{appVersion}</p>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

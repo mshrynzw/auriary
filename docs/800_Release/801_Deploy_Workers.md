@@ -43,6 +43,8 @@ pnpm preview
 pnpm deploy
 ```
 
+画面に出す版は、ビルドしたコミットの git タグです。形は `v1.14.20261211` です。先頭は `v` にし、ゼロ埋めはしません。最初の数がメジャーで、上げた回だけ真ん中を 0 から始めます。真ん中は、前回の数に「前回のタグより後のコミット数」を足します。タグが付いているコミット自体は数えません。末尾は、タグを付けた年月日です。タグを付けたコミットで `pnpm deploy` すると、そのタグがアバターメニューの末尾（モバイルはサイドメニューの末尾）に出ます。タグの無いコミットのビルドと `pnpm dev` では `dev` と出ます。`package.json` の `version` は画面に使いません。
+
 `pnpm deploy` は、ビルドのあいだだけ `getMiddlewareManifest` が null を返すようにしてから `opennextjs-cloudflare build` し、そのあと `opennextjs-cloudflare deploy --env production` を実行します。この差し替えをしないと、公開した Worker が存在しない `middleware-manifest.json` を読んで 500 になります。ビルド後に Next のファイルは元に戻します。公開先の D1 は `env.production` です。`preview` はローカルの workerd で、トップレベルのプレースホルダ ID を使います。
 
 この Windows では、OpenNext が `node_modules` のシンボリックリンクをコピーするときに権限不足で止まります。シンボリックリンクを作れる環境でビルドしてください。画面は `next/image` を使わないため、`sharp` は `stubs/sharp` に置き換えています。ネイティブの画像変換は Workers では動きません。

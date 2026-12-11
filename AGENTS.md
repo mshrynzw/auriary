@@ -52,6 +52,7 @@ SQLite に合わせる。`BIGSERIAL` は整数の主キー、日時と JSON は 
 - 削除は既存どおり `deleted_at` のソフトデリート。
 - `any` を増やさない。未知の値は `unknown` にする。
 - 秘密情報をクライアントに渡さない。`NEXT_PUBLIC_` は公開してよい値だけ。
+- 画面の版は git タグ。デスクトップはヘッダーのアバターメニューの末尾、モバイルはサイドメニューの末尾に出す。`pnpm dev` では `dev`。手順は `docs/800_Release/801_Deploy_Workers.md`。
 
 ## このリポジトリの書き方
 
