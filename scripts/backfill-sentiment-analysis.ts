@@ -1,180 +1,230 @@
 /**
- * 既存の日記データに対して感情分析を実行し、結果をデータベースに保存するスクリプト
+ * 2026-09-12 から本日まで、mood が空の日記を辞書で採点し D1 を更新する。
+ * 本文はローカルで計算する。本文、パスワード、ハッシュは出力しない。
+ * 既に mood がある行は変更しない。
  *
- * 使用方法:
  *   pnpm backfill:sentiment
- *
- * 環境変数（.env.localに設定）:
- *   NEXT_PUBLIC_SUPABASE_URL - SupabaseプロジェクトのURL
- *   SUPABASE_SERVICE_ROLE_KEY - Supabase Service Role Key（RLSをバイパスするため）
- *   NEXT_PUBLIC_SENTIMENT_API_URL - 感情分析APIのURL（デフォルト: http://localhost:8000）
  */
 
-// .env.localファイルを読み込む
-import { config } from 'dotenv';
-import { resolve } from 'path';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { analyzeSentimentLexicon } from '../src/lib/ai/lexicon';
 
-// .env.localファイルのパスを指定
-config({ path: resolve(process.cwd(), '.env.local') });
+const FROM_DATE = '2026-09-12';
 
-import { createClient } from '@supabase/supabase-js';
+const selectSql = `
+SELECT id, note
+FROM t_diaries
+WHERE deleted_at IS NULL
+  AND mood IS NULL
+  AND note IS NOT NULL
+  AND length(trim(note)) > 0
+  AND substr(journal_date, 1, 10) >= '${FROM_DATE}'
+  AND substr(journal_date, 1, 10) <= '${todayInTokyo()}'
+`;
 
-// 感情分析APIの呼び出し関数（analyzeSentimentを直接実装）
-const API_BASE_URL = process.env.NEXT_PUBLIC_SENTIMENT_API_URL || 'http://localhost:8000';
+type DiaryNote = { id: number; note: string };
 
-async function analyzeSentiment(text: string) {
-  const response = await fetch(`${API_BASE_URL}/analyze`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
+const remoteRows = readRemote(selectSql);
+const remoteUpdated = writeRemote(remoteRows);
+const local = updateLocal();
+
+console.log(
+  JSON.stringify({
+    from: FROM_DATE,
+    to: todayInTokyo(),
+    remoteCandidates: remoteRows.length,
+    remoteUpdated,
+    localCandidates: local.candidates,
+    localUpdated: local.updated,
+  }),
+);
+
+function todayInTokyo(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date());
+}
+
+function readRemote(command: string): DiaryNote[] {
+  const result = spawnSync(
+    process.execPath,
+    [
+      path.join('node_modules', 'wrangler', 'bin', 'wrangler.js'),
+      'd1',
+      'execute',
+      'auriary',
+      '--remote',
+      '--env',
+      'production',
+      '--json',
+      '--command',
+      command,
+    ],
+    {
+      cwd: process.cwd(),
+      env: { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false' },
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
     },
-    body: JSON.stringify({ text }),
+  );
+  if (result.status !== 0) {
+    throw new Error(redact(result.stderr || '遠隔 D1 の読み取りに失敗しました'));
+  }
+  const parsed: unknown = JSON.parse(result.stdout);
+  const results = Array.isArray(parsed) ? readResults(parsed[0]) : [];
+  return results.flatMap((row) => {
+    const note = toDiaryNote(row);
+    return note ? [note] : [];
   });
-
-  if (!response.ok) {
-    throw new Error(`API request failed: ${response.statusText}`);
-  }
-
-  return await response.json();
 }
 
-// 環境変数の読み込み
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-if (!supabaseUrl || !supabaseServiceRoleKey) {
-  console.error('環境変数が設定されていません:');
-  console.error('  NEXT_PUBLIC_SUPABASE_URL:', supabaseUrl ? '✓' : '✗');
-  console.error('  SUPABASE_SERVICE_ROLE_KEY:', supabaseServiceRoleKey ? '✓' : '✗');
-  process.exit(1);
-}
-
-// Service Role Keyを使用してSupabaseクライアントを作成（RLSをバイパス）
-const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-  },
-});
-
-async function backfillSentimentAnalysis() {
-  console.log('既存の日記データに対して感情分析を実行します...\n');
-
-  // sentiment_analysis_resultがnullまたは存在しない日記を取得
-  // noteが存在し、sentiment_analysis_resultがnullのもの
-  const { data: diaries, error: fetchError } = await supabase
-    .from('t_diaries')
-    .select('id, note, user_id')
-    .not('note', 'is', null)
-    .is('sentiment_analysis_result', null)
-    .is('deleted_at', null)
-    .order('id', { ascending: true });
-
-  if (fetchError) {
-    console.error('日記データの取得に失敗しました:', fetchError);
-    process.exit(1);
+function writeRemote(rows: DiaryNote[]): number {
+  if (rows.length === 0) {
+    return 0;
   }
-
-  if (!diaries || diaries.length === 0) {
-    console.log('処理対象の日記がありません。');
-    return;
-  }
-
-  console.log(`処理対象: ${diaries.length}件の日記\n`);
-
-  let successCount = 0;
-  let errorCount = 0;
-  const errors: Array<{ id: number; error: string }> = [];
-
-  // バッチ処理（一度に処理する件数）
-  const BATCH_SIZE = 10;
-  const DELAY_MS = 1000; // API呼び出し間の遅延（ミリ秒）
-
-  for (let i = 0; i < diaries.length; i += BATCH_SIZE) {
-    const batch = diaries.slice(i, i + BATCH_SIZE);
-    console.log(
-      `処理中: ${i + 1}〜${Math.min(i + BATCH_SIZE, diaries.length)}件目 / ${diaries.length}件`,
+  const sql = rows.map(updateStatement).join('\n');
+  const file = path.join(os.tmpdir(), `auriary-mood-${process.pid}.sql`);
+  fs.writeFileSync(file, sql);
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [
+        path.join('node_modules', 'wrangler', 'bin', 'wrangler.js'),
+        'd1',
+        'execute',
+        'auriary',
+        '--remote',
+        '--env',
+        'production',
+        '--file',
+        file,
+        '--json',
+      ],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false' },
+        encoding: 'utf8',
+        maxBuffer: 32 * 1024 * 1024,
+      },
     );
+    if (result.status !== 0) {
+      throw new Error(redact(result.stderr || '遠隔 D1 への書き込みに失敗しました'));
+    }
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+  return rows.length;
+}
 
-    // バッチ内の各日記を処理
-    const promises = batch.map(async (diary) => {
-      if (!diary.note || diary.note.trim().length === 0) {
-        return { id: diary.id, success: true };
+function updateLocal(): { candidates: number; updated: number } {
+  let sqlite: DatabaseSync;
+  try {
+    sqlite = new DatabaseSync(findMigratedSqlite(path.join(process.cwd(), '.wrangler', 'state')));
+  } catch {
+    return { candidates: 0, updated: 0 };
+  }
+  sqlite.exec('PRAGMA foreign_keys = ON');
+  const rows = sqlite.prepare(selectSql).all();
+  const notes = (Array.isArray(rows) ? rows : []).flatMap((row) => {
+    const note = toDiaryNote(row);
+    return note ? [note] : [];
+  });
+  const update = sqlite.prepare(
+    `UPDATE t_diaries
+     SET mood = ?, sentiment_analysis_result = ?
+     WHERE id = ? AND mood IS NULL AND deleted_at IS NULL`,
+  );
+  let updated = 0;
+  for (const row of notes) {
+    const analysis = analyzeSentimentLexicon(row.note);
+    const changed = update.run(analysis.score, JSON.stringify(analysis), row.id);
+    updated += changeCount(changed);
+  }
+  sqlite.close();
+  return { candidates: notes.length, updated };
+}
+
+function updateStatement(row: DiaryNote): string {
+  const analysis = analyzeSentimentLexicon(row.note);
+  const json = JSON.stringify(analysis).replaceAll("'", "''");
+  return `UPDATE t_diaries SET mood = ${analysis.score}, sentiment_analysis_result = '${json}' WHERE id = ${row.id} AND mood IS NULL AND deleted_at IS NULL;`;
+}
+
+function readResults(entry: unknown): unknown[] {
+  if (typeof entry !== 'object' || entry === null || !('results' in entry)) {
+    return [];
+  }
+  const results = entry.results;
+  return Array.isArray(results) ? results : [];
+}
+
+function toDiaryNote(value: unknown): DiaryNote | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const id = readId('id' in value ? value.id : undefined);
+  const note = 'note' in value ? value.note : undefined;
+  if (id === null || typeof note !== 'string' || note.trim().length === 0) {
+    return null;
+  }
+  return { id, note };
+}
+
+function readId(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isInteger(value)) {
+    return value;
+  }
+  if (typeof value === 'string' && /^[0-9]+$/.test(value)) {
+    return Number(value);
+  }
+  return null;
+}
+
+function changeCount(value: unknown): number {
+  if (typeof value === 'object' && value !== null && 'changes' in value) {
+    const changes = value.changes;
+    return typeof changes === 'number' ? changes : 0;
+  }
+  return 0;
+}
+
+function redact(message: string): string {
+  return message.replace(/pbkdf2-sha256\$[0-9]+\$[0-9a-f]+\$[0-9a-f]+/g, '[redacted]');
+}
+
+function findMigratedSqlite(dir: string): string {
+  for (const file of findSqliteFiles(dir)) {
+    const db = new DatabaseSync(file);
+    try {
+      const row = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 't_sessions'")
+        .get();
+      const userTable = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'm_users'")
+        .get();
+      if (row && userTable) {
+        return file;
       }
-
-      try {
-        // 感情分析を実行
-        const sentimentResult = await analyzeSentiment(diary.note);
-
-        // データベースに保存
-        const sentimentAnalysisResult = {
-          sentiment: sentimentResult.sentiment,
-          score: sentimentResult.score,
-          confidence: sentimentResult.confidence,
-          highlighted_words: sentimentResult.highlighted_words,
-          overall_sentiment_score: sentimentResult.overall_sentiment_score,
-          model_used: sentimentResult.model_used,
-        };
-
-        const { error: updateError } = await supabase
-          .from('t_diaries')
-          .update({
-            mood: sentimentResult.score,
-            sentiment_analysis_result: sentimentAnalysisResult,
-          })
-          .eq('id', diary.id);
-
-        if (updateError) {
-          throw new Error(`データベース更新エラー: ${updateError.message}`);
-        }
-
-        return { id: diary.id, success: true };
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error(`  日記ID ${diary.id} の処理に失敗:`, errorMessage);
-        return { id: diary.id, success: false, error: errorMessage };
-      }
-    });
-
-    // バッチ内の処理を実行
-    const results = await Promise.all(promises);
-
-    // 結果を集計
-    results.forEach((result) => {
-      if (result.success) {
-        successCount++;
-      } else {
-        errorCount++;
-        errors.push({ id: result.id, error: result.error || 'Unknown error' });
-      }
-    });
-
-    // API呼び出し間の遅延（レート制限対策）
-    if (i + BATCH_SIZE < diaries.length) {
-      await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
+    } finally {
+      db.close();
     }
   }
-
-  // 結果を表示
-  console.log('\n=== 処理完了 ===');
-  console.log(`成功: ${successCount}件`);
-  console.log(`失敗: ${errorCount}件`);
-
-  if (errors.length > 0) {
-    console.log('\nエラー詳細:');
-    errors.forEach(({ id, error }) => {
-      console.log(`  日記ID ${id}: ${error}`);
-    });
-  }
+  throw new Error('ローカル D1 がありません');
 }
 
-// スクリプトを実行
-backfillSentimentAnalysis()
-  .then(() => {
-    console.log('\nスクリプトが正常に完了しました。');
-    process.exit(0);
-  })
-  .catch((error) => {
-    console.error('\nスクリプトの実行中にエラーが発生しました:', error);
-    process.exit(1);
-  });
+function findSqliteFiles(dir: string, found: string[] = []): string[] {
+  if (!fs.existsSync(dir)) {
+    return found;
+  }
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      findSqliteFiles(fullPath, found);
+    } else if (entry.name.endsWith('.sqlite') && entry.name !== 'metadata.sqlite') {
+      found.push(fullPath);
+    }
+  }
+  return found;
+}

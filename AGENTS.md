@@ -28,9 +28,9 @@ D1 に RLS はない。すべての読み書きで、セッションの `user_id
 
 SQLite に合わせる。`BIGSERIAL` は整数の主キー、日時と JSON は TEXT、`updated_at` はアプリ側で更新する。PostgreSQL のトリガー、RLS、`auth.uid()` は移植しない。`m_users.auth_user_id` は廃止し、ユーザー行に `email` と `password_hash` を持たせる。
 
-感情分析 API は Railway のままにする。この移行の対象外。
+感情スコアはアプリ内の辞書（`src/lib/ai/lexicon.ts`）で算出する。Railway の感情分析 API は使わない。
 
-アプリの画面と Server Actions は D1 の binding `DB` を使う。`next dev` では OpenNext がローカル D1 をその binding に載せる。binding が無い開発時だけ、`.wrangler` の SQLite を直接開く。`src/lib/supabase.ts` は廃止した。Supabase を読むのは、日記コピー、入出金明細のコピー、感情分析のバックフィルスクリプトだけ。
+アプリの画面と Server Actions は D1 の binding `DB` を使う。`next dev` では OpenNext がローカル D1 をその binding に載せる。binding が無い開発時だけ、`.wrangler` の SQLite を直接開く。`src/lib/supabase.ts` は廃止した。Supabase を読むのは、日記コピーと入出金明細のコピーだけ。
 
 本番データの移行は未決定。指示があるまで Supabase のデータを消す操作、本番 D1 への日記やユーザーの投入、既存ユーザーのパスワード移行をしない。Supabase のパスワードハッシュは取り出せない前提で扱う。遠隔 D1 `auriary` は作成済みで、`iq87io25@gmail.com` のユーザー、日記、入出金明細を入れてある。ID は `wrangler.jsonc` の `env.production` にある。トップレベルの `database_id` はローカル用プレースホルダのままにする。ここを変えると、ローカルの SQLite ファイルが別物になる。
 

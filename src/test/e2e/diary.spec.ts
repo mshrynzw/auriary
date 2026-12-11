@@ -33,6 +33,16 @@ test.describe('日記機能のE2Eテスト', () => {
     await expect(page.locator('text=E2Eテスト用の日記')).toBeVisible();
   });
 
+  test('本文から感情スコアが付く', async ({ page }) => {
+    await page.goto('/diary/new');
+    await page.fill('input[name="journal_date"]', '2026-11-07');
+    await page.fill('textarea[name="note"]', '今日は楽しかった。');
+    await page.click('button[type="submit"]');
+
+    await expect(page).toHaveURL(/\/diary/);
+    await expect(page.getByText('感情スコア（AI分析）: 9/10')).toBeVisible();
+  });
+
   test('日記を編集できる', async ({ page }) => {
     test.setTimeout(60000);
     // まず日記を作成

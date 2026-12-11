@@ -1,0 +1,143 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - banner [ref=e5]:
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - link "auriary" [ref=e8] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e9]:
+            - img [ref=e11]
+            - text: auriary
+        - navigation [ref=e13]:
+          - link "ダッシュボード" [ref=e14] [cursor=pointer]:
+            - /url: /dashboard
+            - img
+            - text: ダッシュボード
+          - link "日記" [ref=e15] [cursor=pointer]:
+            - /url: /diary
+            - img
+            - text: 日記
+          - link "カレンダー" [ref=e16] [cursor=pointer]:
+            - /url: /calendar
+            - img
+            - text: カレンダー
+          - link "分析" [ref=e17] [cursor=pointer]:
+            - /url: /analytics
+            - img
+            - text: 分析
+          - link "血圧" [ref=e18] [cursor=pointer]:
+            - /url: /blood-pressure
+            - img
+            - text: 血圧
+          - link "収支" [ref=e19] [cursor=pointer]:
+            - /url: /income-expense
+            - img
+            - text: 収支
+      - generic [ref=e20]:
+        - generic [ref=e21]:
+          - button [ref=e22] [cursor=pointer]:
+            - img
+          - link "新規作成" [ref=e23] [cursor=pointer]:
+            - /url: /diary/new
+            - img
+            - text: 新規作成
+        - button "用" [ref=e25] [cursor=pointer]:
+          - generic [ref=e27]: 用
+  - generic [ref=e30]:
+    - generic [ref=e31]:
+      - generic [ref=e32]:
+        - generic [ref=e33]:
+          - generic [ref=e34]: 総日記数
+          - img [ref=e35]
+        - generic [ref=e37]:
+          - generic [ref=e38]: "0"
+          - paragraph [ref=e39]: 件
+      - generic [ref=e40]:
+        - generic [ref=e41]:
+          - generic [ref=e42]: 今月の日記数
+          - img [ref=e43]
+        - generic [ref=e45]:
+          - generic [ref=e46]: "0"
+          - paragraph [ref=e47]: 件
+      - generic [ref=e48]:
+        - generic [ref=e49]:
+          - generic [ref=e50]: 平均感情スコア（AI分析）
+          - img [ref=e51]
+        - generic [ref=e53]:
+          - generic [ref=e54]: "-"
+          - paragraph [ref=e55]: データなし
+      - generic [ref=e56]:
+        - generic [ref=e57]:
+          - generic [ref=e58]: 平均睡眠の質
+          - img [ref=e59]
+        - generic [ref=e61]:
+          - generic [ref=e62]: "-"
+          - paragraph [ref=e63]: データなし
+    - generic [ref=e65]:
+      - generic [ref=e66]:
+        - generic [ref=e67]: データ推移
+        - generic [ref=e68]:
+          - combobox [ref=e69] [cursor=pointer]:
+            - generic: 日別
+            - img
+          - combobox [ref=e70] [cursor=pointer]:
+            - generic: 過去1ヶ月
+            - img
+      - generic [ref=e72]: データがありません
+    - generic [ref=e73]:
+      - region "用途の支出" [ref=e74]:
+        - generic [ref=e75]:
+          - generic [ref=e76]: 用途の支出
+          - generic [ref=e77]:
+            - combobox "集計単位" [ref=e78] [cursor=pointer]:
+              - generic: 月毎
+              - img
+            - combobox "表示期間" [active] [ref=e79] [cursor=pointer]:
+              - generic: 過去1か月
+              - img
+        - paragraph [ref=e81]: この期間の支払がありません
+      - region "用途の割合" [ref=e82]:
+        - generic [ref=e84]: 用途の割合
+        - generic [ref=e87]:
+          - paragraph [ref=e88]: 12月
+          - paragraph [ref=e89]: 支払なし
+      - generic [ref=e90]:
+        - generic [ref=e92]:
+          - generic [ref=e93]: 最近の日記
+          - link "すべて見る" [ref=e94] [cursor=pointer]:
+            - /url: /diary
+            - text: すべて見る
+            - img
+        - generic [ref=e96]:
+          - paragraph [ref=e97]: まだ日記がありません
+          - link "最初の日記を作成" [ref=e98] [cursor=pointer]:
+            - /url: /diary/new
+            - img
+            - text: 最初の日記を作成
+      - generic [ref=e99]:
+        - generic [ref=e101]: クイックアクション
+        - generic [ref=e102]:
+          - link "新しい日記を作成" [ref=e103] [cursor=pointer]:
+            - /url: /diary/new
+            - img
+            - text: 新しい日記を作成
+          - link "日記一覧" [ref=e104] [cursor=pointer]:
+            - /url: /diary
+            - img
+            - text: 日記一覧
+          - link "カレンダー" [ref=e105] [cursor=pointer]:
+            - /url: /calendar
+            - img
+            - text: カレンダー
+          - link "分析" [ref=e106] [cursor=pointer]:
+            - /url: /analytics
+            - img
+            - text: 分析
+  - region "Notifications alt+T"
+  - button "Open Next.js Dev Tools" [ref=e112] [cursor=pointer]:
+    - img [ref=e113]
+  - alert [ref=e116]
+  - generic [ref=e117]: "0"
+```
