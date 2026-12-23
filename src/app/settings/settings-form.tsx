@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,7 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { toast } from 'sonner';
 import { getDailyDefaultsAction, saveDailyDefaultsAction } from '@/app/actions/daily-defaults';
+import { saveDisplayNameAction } from '@/app/actions/profile';
+import { displayNameMaxLength } from '@/schemas';
 import { BankPurposeSettings } from './bank-purpose-settings';
+import { ShareSettingsForm } from './share-settings-form';
 import type { BankPurpose } from '@/schemas/tables/m_bank_purposes';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Info, Loader2 } from 'lucide-react';
@@ -25,6 +29,9 @@ type SettingsFormProps = {
 };
 
 export function SettingsForm({ userProfile, initialPurposes }: SettingsFormProps) {
+  const router = useRouter();
+  const [displayName, setDisplayName] = useState(userProfile?.display_name || '');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isLoadingDefaults, setIsLoadingDefaults] = useState(true);
   const [isSavingDefaults, setIsSavingDefaults] = useState(false);
   const [defaults, setDefaults] = useState({
@@ -71,7 +78,18 @@ export function SettingsForm({ userProfile, initialPurposes }: SettingsFormProps
 
   const handleProfileSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    toast.info('設定の保存機能は将来実装予定です');
+    setIsSavingProfile(true);
+    const result = await saveDisplayNameAction({ display_name: displayName });
+    if (result?.error) {
+      toast.error(result.error.message);
+    } else {
+      if (result.display_name) {
+        setDisplayName(result.display_name);
+      }
+      toast.success('表示名を保存しました');
+      router.refresh();
+    }
+    setIsSavingProfile(false);
   };
 
   const handleDefaultsSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -111,8 +129,14 @@ export function SettingsForm({ userProfile, initialPurposes }: SettingsFormProps
           <form onSubmit={handleProfileSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="display_name">表示名</Label>
-              <Input id="display_name" defaultValue={userProfile?.display_name || ''} disabled />
-              <p className="text-xs text-muted-foreground">表示名の編集機能は将来実装予定です</p>
+              <Input
+                id="display_name"
+                name="display_name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                maxLength={displayNameMaxLength}
+                disabled={isSavingProfile || !userProfile}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">メールアドレス</Label>
@@ -121,12 +145,15 @@ export function SettingsForm({ userProfile, initialPurposes }: SettingsFormProps
                 メールアドレスの変更機能は将来実装予定です
               </p>
             </div>
-            <Button type="submit" disabled>
-              保存（将来実装）
+            <Button type="submit" disabled={isSavingProfile || !userProfile}>
+              {isSavingProfile && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              保存
             </Button>
           </form>
         </CardContent>
       </Card>
+
+      <ShareSettingsForm />
 
       <BankPurposeSettings initialPurposes={initialPurposes} />
 

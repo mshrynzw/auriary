@@ -1,6 +1,21 @@
 import { z } from 'zod';
 import { levelSchema, timeStringSchema } from '../base';
 
+export const displayNameMaxLength = 50;
+
+/**
+ * 設定画面の表示名フォームスキーマ
+ */
+export const displayNameFormSchema = z.object({
+  display_name: z
+    .string()
+    .trim()
+    .min(1, '表示名を入力してください')
+    .max(displayNameMaxLength, `表示名は${displayNameMaxLength}文字以下である必要があります`),
+});
+
+export type DisplayNameFormInput = z.infer<typeof displayNameFormSchema>;
+
 /**
  * 日記のデフォルト設定用フォームスキーマ
  */

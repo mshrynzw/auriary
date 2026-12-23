@@ -30,6 +30,9 @@ const INSERT_USER_SQL =
 
 const UPDATE_USER_ACTOR_SQL = 'UPDATE m_users SET created_by = ?, updated_by = ? WHERE id = ?';
 
+const UPDATE_DISPLAY_NAME_SQL =
+  'UPDATE m_users SET display_name = ?, updated_at = ?, updated_by = ? WHERE id = ? AND deleted_at IS NULL';
+
 export async function registerAccount(
   db: SessionDatabase,
   input: { email: string; password: string; displayName: string },
@@ -66,6 +69,12 @@ export async function registerAccount(
   }
 
   await db.prepare(UPDATE_USER_ACTOR_SQL).bind(created.id, created.id, created.id).run();
+  await db
+    .prepare(
+      'INSERT OR IGNORE INTO m_user_share_settings (user_id, created_at, updated_at) VALUES (?, ?, ?)',
+    )
+    .bind(created.id, timestamp, timestamp)
+    .run();
   return { ok: true, user: created.publicUser };
 }
 
@@ -83,6 +92,35 @@ export async function authenticateAccount(
   }
 
   return { ok: true, user: row.publicUser };
+}
+
+export async function updateDisplayName(
+  db: SessionDatabase,
+  userId: number,
+  displayName: string,
+  now: Date = new Date(),
+): Promise<AccountResult> {
+  const trimmed = displayName.trim();
+  if (trimmed.length === 0) {
+    return { ok: false, message: '表示名を入力してください' };
+  }
+  if (trimmed.length > 50) {
+    return { ok: false, message: '表示名は50文字以下である必要があります' };
+  }
+
+  const existing = await findActiveUserById(db, userId);
+  if (!existing) {
+    return { ok: false, message: '表示名の保存に失敗しました' };
+  }
+
+  const timestamp = now.toISOString();
+  await db.prepare(UPDATE_DISPLAY_NAME_SQL).bind(trimmed, timestamp, userId, userId).run();
+
+  const updated = await findActiveUserById(db, userId);
+  if (!updated) {
+    return { ok: false, message: '表示名の保存に失敗しました' };
+  }
+  return { ok: true, user: updated };
 }
 
 export async function findActiveUserById(
