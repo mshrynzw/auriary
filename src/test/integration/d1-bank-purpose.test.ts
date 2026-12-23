@@ -29,6 +29,7 @@ describe('D1 の収支用途', () => {
     sqlite.exec(
       fs.readFileSync(path.join(migrationsDir, '0003_simplify_bank_purpose_color_check.sql'), 'utf8'),
     );
+    sqlite.exec(fs.readFileSync(path.join(migrationsDir, '0005_viewer_share.sql'), 'utf8'));
   });
 
   afterAll(() => {

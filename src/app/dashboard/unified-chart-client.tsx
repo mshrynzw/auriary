@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { type BankTransactionRow, type DiaryRow } from '@/schemas';
+import { ALL_CHART_SHARE_FLAGS, type ChartShareFlags } from '@/lib/share-chart';
 
 const UnifiedChartNoSSR = dynamic(() => import('./charts').then((mod) => mod.UnifiedChart), {
   ssr: false,
@@ -11,8 +12,13 @@ const UnifiedChartNoSSR = dynamic(() => import('./charts').then((mod) => mod.Uni
 type UnifiedChartClientProps = {
   diaries: DiaryRow[];
   transactions: BankTransactionRow[];
+  allowed?: ChartShareFlags;
 };
 
-export function UnifiedChartClient({ diaries, transactions }: UnifiedChartClientProps) {
-  return <UnifiedChartNoSSR diaries={diaries} transactions={transactions} />;
+export function UnifiedChartClient({
+  diaries,
+  transactions,
+  allowed = ALL_CHART_SHARE_FLAGS,
+}: UnifiedChartClientProps) {
+  return <UnifiedChartNoSSR diaries={diaries} transactions={transactions} allowed={allowed} />;
 }

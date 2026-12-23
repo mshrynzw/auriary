@@ -24,7 +24,7 @@ const JSON_COLUMNS = new Set([
   'sentiment_analysis_result',
   'ai_topics',
 ]);
-const BOOLEAN_COLUMNS = new Set(['has_od', 'has_alcohol']);
+const BOOLEAN_COLUMNS = new Set(['has_od', 'has_alcohol', 'share_note']);
 
 export type DiaryWriteResult =
   | { ok: true; diary: DiaryRow }
@@ -63,6 +63,7 @@ export async function insertDiary(
     'sleep_end_at',
     'bath_start_at',
     'bath_end_at',
+    'share_note',
     'created_at',
     'updated_at',
     'created_by',
@@ -74,6 +75,9 @@ export async function insertDiary(
     }
     if (column === 'created_at' || column === 'updated_at') {
       return timestamp;
+    }
+    if (column === 'share_note') {
+      return values.share_note === false ? 0 : 1;
     }
     return toColumnValue(column, values[column]);
   });
@@ -264,6 +268,7 @@ const WRITABLE_COLUMNS = new Set([
   'bath_end_at',
   'ai_summary',
   'ai_topics',
+  'share_note',
 ]);
 
 function isWritableColumn(column: string): boolean {
@@ -294,6 +299,7 @@ function toDiaryRow(row: Record<string, unknown>): DiaryRow {
     user_id: readId(row.user_id),
     has_od: asBoolean(row.has_od),
     has_alcohol: asBoolean(row.has_alcohol),
+    share_note: asBoolean(row.share_note) !== false,
     od_times: parseJson(row.od_times),
     alcohol_times: parseJson(row.alcohol_times),
     sentiment_analysis_result: parseJson(row.sentiment_analysis_result),

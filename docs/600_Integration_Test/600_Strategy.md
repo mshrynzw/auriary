@@ -2,6 +2,8 @@
 
 ## 1. 目的
 
+現行の結合テストは、ローカル SQLite に対する Server Actions と所有者チェックです。実装は `src/test/integration/` にあり、公開設定は `d1-share.test.ts` で見ます。以下の Supabase と RLS の例は旧構成です。
+
 結合テストは、**API Route Handler と Supabase の連携**を検証するテストです。auriary プロジェクトでは、Server Actions、Route Handlers、データベース操作、RLS ポリシーの動作を統合的に検証します。
 
 ### 1.1 結合テストの役割

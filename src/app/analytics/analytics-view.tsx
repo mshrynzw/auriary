@@ -21,9 +21,15 @@ import { type DiaryRow } from '@/schemas';
 
 type AnalyticsViewProps = {
   diaries: DiaryRow[];
+  showMood?: boolean;
+  showSleepQuality?: boolean;
 };
 
-export function AnalyticsView({ diaries }: AnalyticsViewProps) {
+export function AnalyticsView({
+  diaries,
+  showMood = true,
+  showSleepQuality = true,
+}: AnalyticsViewProps) {
   // 感情推移データの準備
   const moodData = diaries
     .filter((d) => d.mood !== null)
@@ -68,42 +74,44 @@ export function AnalyticsView({ diaries }: AnalyticsViewProps) {
 
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="mood" className="w-full">
+      <Tabs defaultValue={showMood ? 'mood' : 'topics'} className="w-full">
         <TabsList>
-          <TabsTrigger value="mood">感情推移（AI分析）</TabsTrigger>
+          {showMood && <TabsTrigger value="mood">感情推移（AI分析）</TabsTrigger>}
           <TabsTrigger value="topics">トピック分布</TabsTrigger>
           <TabsTrigger value="summary">統計サマリー</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="mood">
-          <Card>
-            <CardHeader>
-              <CardTitle>過去30日間の感情推移（AI分析）</CardTitle>
-              <CardDescription>日記の感情スコア（AI分析）の推移をグラフで表示</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {moodData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={moodData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" />
-                    <YAxis domain={[0, 10]} />
-                    <RechartsTooltip />
-                    <Legend />
-                    <Line
-                      type="monotone"
-                      dataKey="mood"
-                      stroke="#8884d8"
-                      name="感情スコア（AI分析）"
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              ) : (
-                <p className="text-center text-muted-foreground py-8">データがありません</p>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+        {showMood && (
+          <TabsContent value="mood">
+            <Card>
+              <CardHeader>
+                <CardTitle>過去30日間の感情推移（AI分析）</CardTitle>
+                <CardDescription>日記の感情スコア（AI分析）の推移をグラフで表示</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {moodData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={moodData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis domain={[0, 10]} />
+                      <RechartsTooltip />
+                      <Legend />
+                      <Line
+                        type="monotone"
+                        dataKey="mood"
+                        stroke="#8884d8"
+                        name="感情スコア（AI分析）"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="text-center text-muted-foreground py-8">データがありません</p>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         <TabsContent value="topics">
           <Card>
@@ -141,24 +149,28 @@ export function AnalyticsView({ diaries }: AnalyticsViewProps) {
 
         <TabsContent value="summary">
           <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">平均感情スコア（AI分析）</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-bold">{avgMood.toFixed(1)}</p>
-                <p className="text-sm text-muted-foreground">/ 10.0</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">平均睡眠の質</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-bold">{avgSleepQuality.toFixed(1)}</p>
-                <p className="text-sm text-muted-foreground">/ 10.0</p>
-              </CardContent>
-            </Card>
+            {showMood && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">平均感情スコア（AI分析）</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold">{avgMood.toFixed(1)}</p>
+                  <p className="text-sm text-muted-foreground">/ 10.0</p>
+                </CardContent>
+              </Card>
+            )}
+            {showSleepQuality && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">平均睡眠の質</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold">{avgSleepQuality.toFixed(1)}</p>
+                  <p className="text-sm text-muted-foreground">/ 10.0</p>
+                </CardContent>
+              </Card>
+            )}
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">日記数</CardTitle>

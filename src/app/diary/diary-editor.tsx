@@ -143,6 +143,7 @@ export function DiaryEditor({ diary, defaults }: DiaryEditorProps) {
             : defaults?.bath_end_at_default
               ? `${diary.journal_date}T${defaults.bath_end_at_default}`
               : undefined,
+          share_note: diary.share_note !== false,
         }
       : {
           // 日付はuseEffectでクライアント側でのみ設定（ハイドレーションエラーを防ぐため）
@@ -166,6 +167,7 @@ export function DiaryEditor({ diary, defaults }: DiaryEditorProps) {
           sleep_end_at: undefined,
           bath_start_at: undefined,
           bath_end_at: undefined,
+          share_note: true,
         },
   });
 
@@ -182,6 +184,7 @@ export function DiaryEditor({ diary, defaults }: DiaryEditorProps) {
   const hasOd = watch('has_od') ?? false;
   const odTimes = watch('od_times') ?? [];
   const hasAlcohol = watch('has_alcohol') ?? false;
+  const shareNote = watch('share_note') !== false;
   const alcoholTimes = watch('alcohol_times') ?? [];
 
   const journalDate = watch('journal_date');
@@ -360,6 +363,15 @@ export function DiaryEditor({ diary, defaults }: DiaryEditorProps) {
               disabled={isLoading}
             />
             {errors.note && <p className="text-sm text-destructive">{errors.note.message}</p>}
+            <div className="flex items-center gap-2 pt-2">
+              <Checkbox
+                id="share_note"
+                checked={shareNote}
+                onCheckedChange={(checked) => setValue('share_note', checked === true)}
+                disabled={isLoading}
+              />
+              <Label htmlFor="share_note">閲覧者に日記本文を表示する</Label>
+            </div>
           </div>
 
           <div className="space-y-6">

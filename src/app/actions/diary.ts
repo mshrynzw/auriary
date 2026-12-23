@@ -1,6 +1,8 @@
 'use server';
 
-import { requireAuth, getAuth } from '@/lib/auth';
+import { requireAuth } from '@/lib/auth';
+import { getReadContext } from '@/lib/viewer';
+import { diaryNoteMatchesKeyword, redactDiaryForViewer } from '@/lib/share-redact';
 import {
   createDiaryFormSchema,
   updateDiaryFormSchema,
@@ -207,14 +209,14 @@ export async function deleteDiaryAction(id: number) {
  * ユーザーの最古の日記日付（無限スクロールの終了判定用）
  */
 export async function getEarliestJournalDateAction(): Promise<{ journal_date: string | null }> {
-  const { userProfile } = await getAuth();
-  if (!userProfile) {
+  const context = await getReadContext();
+  if (context.kind === 'none' || context.hideAll) {
     return { journal_date: null };
   }
 
   try {
     const db = await getDatabase();
-    return { journal_date: await findEarliestJournalDate(db, userProfile.id) };
+    return { journal_date: await findEarliestJournalDate(db, context.userId) };
   } catch (error) {
     console.error(
       '最古の日記日付の取得に失敗しました',
@@ -235,14 +237,24 @@ export async function getDiariesAction(params?: {
   limit?: number;
   offset?: number;
 }) {
-  const { userProfile } = await getAuth();
-  if (!userProfile) {
+  const context = await getReadContext();
+  if (context.kind === 'none' || context.hideAll) {
     return { diaries: [] };
   }
 
   try {
     const db = await getDatabase();
-    return { diaries: await listDiaries(db, userProfile.id, params) };
+    const keyword = params?.keyword?.trim();
+    const listParams =
+      context.kind === 'viewer' && keyword ? { ...params, keyword: undefined } : params;
+    let diaries = await listDiaries(db, context.userId, listParams);
+    if (context.kind === 'viewer' && context.settings) {
+      diaries = diaries.map((diary) => redactDiaryForViewer(diary, context.settings));
+      if (keyword) {
+        diaries = diaries.filter((diary) => diaryNoteMatchesKeyword(diary, keyword));
+      }
+    }
+    return { diaries };
   } catch (error) {
     console.error('日記の取得に失敗しました', error instanceof Error ? error.message : 'unknown');
     return {
@@ -259,8 +271,8 @@ export async function getDiariesAction(params?: {
  * 未認証の場合はエラーを返す
  */
 export async function getDiaryAction(id: number) {
-  const { userProfile } = await getAuth();
-  if (!userProfile) {
+  const context = await getReadContext();
+  if (context.kind === 'none' || context.hideAll) {
     return {
       error: {
         code: 'UNAUTHORIZED',
@@ -271,7 +283,7 @@ export async function getDiaryAction(id: number) {
 
   try {
     const db = await getDatabase();
-    const diary = await findOwnedDiary(db, userProfile.id, id);
+    const diary = await findOwnedDiary(db, context.userId, id);
     if (!diary) {
       return {
         error: {
@@ -279,6 +291,9 @@ export async function getDiaryAction(id: number) {
           message: '日記が見つかりません',
         },
       };
+    }
+    if (context.kind === 'viewer' && context.settings) {
+      return { diary: redactDiaryForViewer(diary, context.settings) };
     }
     return { diary };
   } catch (error) {

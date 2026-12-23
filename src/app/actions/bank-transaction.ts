@@ -1,6 +1,6 @@
 'use server';
 
-import { requireAuth, getAuth } from '@/lib/auth';
+import { requireAuth } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { setBankTransactionPurpose } from '@/lib/bank-purpose';
@@ -299,14 +299,18 @@ export async function getBankTransactionsAction(params?: {
   limit?: number;
   offset?: number;
 }) {
-  const { userProfile } = await getAuth();
-  if (!userProfile) {
+  const { getReadContext } = await import('@/lib/viewer');
+  const context = await getReadContext();
+  if (context.kind === 'none' || context.hideAll) {
+    return { transactions: [] as BankTransactionRow[] };
+  }
+  if (context.kind === 'viewer' && !context.settings.share_income_expense_screen) {
     return { transactions: [] as BankTransactionRow[] };
   }
 
   try {
     const db = await getDatabase();
-    return { transactions: await listBankTransactions(db, userProfile.id, params) };
+    return { transactions: await listBankTransactions(db, context.userId, params) };
   } catch (error) {
     console.error(
       '収支明細の取得に失敗しました',

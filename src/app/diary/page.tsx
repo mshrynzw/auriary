@@ -1,10 +1,15 @@
-import { getAuth } from '@/lib/auth';
+import { getReadContext, requireReadable } from '@/lib/viewer';
 import { getDiariesAction, getEarliestJournalDateAction } from '@/app/actions/diary';
 import { DiaryList } from './diary-list';
+import { PrivateUserNotice } from '@/components/viewer/private-user-notice';
 import { endOfMonth, format, startOfMonth, subMonths } from 'date-fns';
 
 export default async function DiaryPage() {
-  const { userProfile } = await getAuth();
+  const context = await requireReadable();
+  if (context.hideAll) {
+    return <PrivateUserNotice displayName={context.displayName} />;
+  }
+
   const now = new Date();
   const monthStart = startOfMonth(now);
   const monthEnd = endOfMonth(now);
@@ -20,6 +25,7 @@ export default async function DiaryPage() {
   const diaries = result.diaries || [];
   const earliestJournalDate = earliestRes.journal_date;
   const initialPastMonthStart = format(subMonths(monthStart, 1), 'yyyy-MM-dd');
+  const readContext = await getReadContext();
 
   return (
     <div className="aurialy ">
@@ -28,7 +34,7 @@ export default async function DiaryPage() {
           initialDiaries={diaries}
           earliestJournalDate={earliestJournalDate}
           initialPastMonthStart={initialPastMonthStart}
-          isAuthenticated={!!userProfile}
+          isAuthenticated={readContext.canWrite}
         />
       </div>
     </div>

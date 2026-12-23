@@ -31,6 +31,15 @@ erDiagram
 		TEXT created_at "NOT NULL"
 	}
 
+	m_user_share_settings {
+		INTEGER user_id PK "NOT NULL"
+		INTEGER hide_all "NOT NULL"
+		INTEGER share_mood "NOT NULL"
+		INTEGER share_blood_pressure_screen "NOT NULL"
+		INTEGER share_income_expense_screen "NOT NULL"
+		TEXT updated_at "NOT NULL"
+	}
+
 	m_user_daily_defaults {
 		BIGINT id PK "NOT NULL"  
 		BIGINT user_id FK "NOT NULL"  
@@ -118,6 +127,7 @@ erDiagram
 		SMALLINT sleep_desire_level  "NULL [0-10]"  
 		SMALLINT exercise_level  "NULL [0-10]"  
 		TEXT note  "NULL"  
+		INTEGER share_note  "NOT NULL"
 		BOOLEAN has_od  "NULL"  
 		JSONB od_times  "NULL"  
 		BIGINT source_id  "NULL"  
@@ -189,6 +199,7 @@ erDiagram
 		UUID deleted_by  "NULL"  
 	}
 
+	m_users||--o|m_user_share_settings:"user_id"
 	m_users||--o{t_sessions:"user_id"
 	m_users||--o{m_user_daily_defaults:"user_id"
 	m_users||--o{r_user_medications:"user_id"

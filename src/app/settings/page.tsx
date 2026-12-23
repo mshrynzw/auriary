@@ -18,6 +18,7 @@ export default async function SettingsPage() {
             description="設定画面では、ユーザー設定・アカウント管理を行えます。"
             items={[
               'プロフィール編集',
+              '閲覧者向けの表示設定',
               '収支の用途（項目の追加・削除と文字色）',
               '通知設定（将来実装）',
               'AI設定（将来実装）',

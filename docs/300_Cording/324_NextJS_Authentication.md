@@ -38,19 +38,22 @@ Cookie の属性は `HttpOnly`、`SameSite=Lax`、`Path=/`、`Max-Age` は 30 �
 
 ## 4. ルート
 
-未ログインでは次を `/login` へ送ります。
+未ログインで閲覧 Cookie `auriary_viewer` が無いときは、次を `/login` へ送ります。
 
 - `/calendar`
 - `/analytics`
-- `/settings`
 - `/blood-pressure`
+
+次はログインが必要です。閲覧 Cookie があっても `/login` へ送ります。
+
+- `/settings`
 - `/diary/new`
 - `/diary/:id/edit`
 
-ログイン済みが `/login` または `/register` を開くと `/diary` へ送ります。`/diary` と `/dashboard` は未ログインでも開けます。
+ログイン済みが `/login` または `/register` を開くと `/diary` へ送ります。閲覧 Cookie がある未ログインは、公開中の画面を読めます。
 
 保護されたページの Server Component は `requireAuth()` を呼びます。セッションが無ければ `/login` へ送ります。
 
 ## 5. データの範囲
 
-D1 に RLS はありません。日記などの読み書きは、このセッションの `user_id` を SQL の条件にします。リクエストに含まれる `user_id` は使いません。
+D1 に RLS はありません。作成・更新・削除は、このセッションの `user_id` を SQL の条件にします。閲覧中の読み取りだけ、Cookie `auriary_viewer` のユーザー ID を使い、公開設定で項目を落とします。リクエストに含まれる `user_id` は書き込みに使いません。

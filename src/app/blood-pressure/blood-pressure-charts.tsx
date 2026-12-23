@@ -32,9 +32,11 @@ import {
   formatDailyAxisLabel,
 } from '@/lib/chart-axis-date';
 import { type DiaryRow } from '@/schemas';
+import { ALL_CHART_SHARE_FLAGS, type ChartShareFlags } from '@/lib/share-chart';
 
 type BloodPressureChartsProps = {
   diaries: DiaryRow[];
+  allowed?: ChartShareFlags;
 };
 
 type DiarySeriesKey =
@@ -421,9 +423,9 @@ function NormalRangeNote({ keys }: { keys: NormalRangeKey[] }) {
   return <p className="text-xs text-muted-foreground mt-2">破線は正常範囲（{text}）</p>;
 }
 
-function renderDiarySeries(visibility: VisibilitySettings) {
+function renderDiarySeries(visibility: VisibilitySettings, allowed: ChartShareFlags) {
   return DIARY_SERIES.map((series) => {
-    if (!visibility[series.key]) return null;
+    if (!allowed[series.key] || !visibility[series.key]) return null;
     if (series.kind === 'bar') {
       return (
         <Bar
@@ -454,7 +456,10 @@ function renderDiarySeries(visibility: VisibilitySettings) {
   });
 }
 
-export function BloodPressureCharts({ diaries }: BloodPressureChartsProps) {
+export function BloodPressureCharts({
+  diaries,
+  allowed = ALL_CHART_SHARE_FLAGS,
+}: BloodPressureChartsProps) {
   const [bpVisibility, setBpVisibility] = useState<VisibilitySettings>(DEFAULT_VISIBILITY);
   const [pulseVisibility, setPulseVisibility] = useState<VisibilitySettings>(DEFAULT_VISIBILITY);
   const [period, setPeriod] = useState<PeriodOption>('1month');
@@ -616,7 +621,7 @@ export function BloodPressureCharts({ diaries }: BloodPressureChartsProps) {
     <div className="p-4 border rounded-lg bg-muted/50">
       <div className="text-sm font-medium mb-3">日記指標の表示</div>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        {DIARY_SERIES.map((series) => (
+        {DIARY_SERIES.filter((series) => allowed[series.key]).map((series) => (
           <div key={series.key} className="flex items-center space-x-2">
             <Checkbox
               id={`${idPrefix}-${series.key}`}
@@ -685,47 +690,66 @@ export function BloodPressureCharts({ diaries }: BloodPressureChartsProps) {
               />
               <RechartsTooltip content={<ChartTooltip granularity={granularity} />} />
               <Legend />
-              {renderNormalRangeLines(['systolic', 'diastolic', 'pulse'], {
-                systolic: 'left',
-                diastolic: 'left',
-                pulse: 'right',
-              })}
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="systolic"
-                stroke={COLORS.systolic}
-                strokeWidth={2}
-                connectNulls
-                dot={{ r: 3 }}
-                activeDot={{ r: 6 }}
-                name="収縮期血圧"
-              />
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="diastolic"
-                stroke={COLORS.diastolic}
-                strokeWidth={2}
-                connectNulls
-                dot={{ r: 3 }}
-                activeDot={{ r: 6 }}
-                name="拡張期血圧"
-              />
-              <Line
-                yAxisId="right"
-                type="monotone"
-                dataKey="pulse"
-                stroke={COLORS.pulse}
-                strokeWidth={2}
-                connectNulls
-                dot={{ r: 3 }}
-                activeDot={{ r: 6 }}
-                name="脈拍"
-              />
+              {renderNormalRangeLines(
+                [
+                  ...(allowed.systolic ? (['systolic'] as const) : []),
+                  ...(allowed.diastolic ? (['diastolic'] as const) : []),
+                  ...(allowed.pulse ? (['pulse'] as const) : []),
+                ],
+                {
+                  systolic: 'left',
+                  diastolic: 'left',
+                  pulse: 'right',
+                },
+              )}
+              {allowed.systolic && (
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="systolic"
+                  stroke={COLORS.systolic}
+                  strokeWidth={2}
+                  connectNulls
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 6 }}
+                  name="収縮期血圧"
+                />
+              )}
+              {allowed.diastolic && (
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="diastolic"
+                  stroke={COLORS.diastolic}
+                  strokeWidth={2}
+                  connectNulls
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 6 }}
+                  name="拡張期血圧"
+                />
+              )}
+              {allowed.pulse && (
+                <Line
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="pulse"
+                  stroke={COLORS.pulse}
+                  strokeWidth={2}
+                  connectNulls
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 6 }}
+                  name="脈拍"
+                />
+              )}
             </ComposedChart>
           </ResponsiveContainer>
-          <NormalRangeNote keys={['systolic', 'diastolic', 'pulse']} />
+          <NormalRangeNote
+            keys={[
+              ...(allowed.systolic ? (['systolic'] as const) : []),
+              ...(allowed.diastolic ? (['diastolic'] as const) : []),
+              ...(allowed.pulse ? (['pulse'] as const) : []),
+            ]}
+          />
         </CardContent>
       </Card>
 
@@ -780,36 +804,51 @@ export function BloodPressureCharts({ diaries }: BloodPressureChartsProps) {
               />
               <RechartsTooltip content={<ChartTooltip granularity={granularity} />} />
               <Legend />
-              {renderNormalRangeLines(['systolic', 'diastolic'], {
-                systolic: 'left',
-                diastolic: 'left',
-              })}
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="systolic"
-                stroke={COLORS.systolic}
-                strokeWidth={2}
-                connectNulls
-                dot={{ r: 3 }}
-                activeDot={{ r: 6 }}
-                name="収縮期血圧"
-              />
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="diastolic"
-                stroke={COLORS.diastolic}
-                strokeWidth={2}
-                connectNulls
-                dot={{ r: 3 }}
-                activeDot={{ r: 6 }}
-                name="拡張期血圧"
-              />
-              {renderDiarySeries(bpVisibility)}
+              {renderNormalRangeLines(
+                [
+                  ...(allowed.systolic ? (['systolic'] as const) : []),
+                  ...(allowed.diastolic ? (['diastolic'] as const) : []),
+                ],
+                {
+                  systolic: 'left',
+                  diastolic: 'left',
+                },
+              )}
+              {allowed.systolic && (
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="systolic"
+                  stroke={COLORS.systolic}
+                  strokeWidth={2}
+                  connectNulls
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 6 }}
+                  name="収縮期血圧"
+                />
+              )}
+              {allowed.diastolic && (
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="diastolic"
+                  stroke={COLORS.diastolic}
+                  strokeWidth={2}
+                  connectNulls
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 6 }}
+                  name="拡張期血圧"
+                />
+              )}
+              {renderDiarySeries(bpVisibility, allowed)}
             </ComposedChart>
           </ResponsiveContainer>
-          <NormalRangeNote keys={['systolic', 'diastolic']} />
+          <NormalRangeNote
+            keys={[
+              ...(allowed.systolic ? (['systolic'] as const) : []),
+              ...(allowed.diastolic ? (['diastolic'] as const) : []),
+            ]}
+          />
           {renderVisibilityCheckboxes('bp-diary', bpVisibility, updateBpVisibility)}
         </CardContent>
       </Card>
@@ -865,22 +904,24 @@ export function BloodPressureCharts({ diaries }: BloodPressureChartsProps) {
               />
               <RechartsTooltip content={<ChartTooltip granularity={granularity} />} />
               <Legend />
-              {renderNormalRangeLines(['pulse'], { pulse: 'left' })}
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="pulse"
-                stroke={COLORS.pulse}
-                strokeWidth={2}
-                connectNulls
-                dot={{ r: 3 }}
-                activeDot={{ r: 6 }}
-                name="脈拍"
-              />
-              {renderDiarySeries(pulseVisibility)}
+              {allowed.pulse && renderNormalRangeLines(['pulse'], { pulse: 'left' })}
+              {allowed.pulse && (
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="pulse"
+                  stroke={COLORS.pulse}
+                  strokeWidth={2}
+                  connectNulls
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 6 }}
+                  name="脈拍"
+                />
+              )}
+              {renderDiarySeries(pulseVisibility, allowed)}
             </ComposedChart>
           </ResponsiveContainer>
-          <NormalRangeNote keys={['pulse']} />
+          {allowed.pulse && <NormalRangeNote keys={['pulse']} />}
           {renderVisibilityCheckboxes('pulse-diary', pulseVisibility, updatePulseVisibility)}
         </CardContent>
       </Card>

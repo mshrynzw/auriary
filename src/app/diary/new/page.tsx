@@ -1,10 +1,16 @@
 import { requireAuth } from '@/lib/auth';
+import { getReadContext } from '@/lib/viewer';
 import { DiaryEditor } from '../diary-editor';
 import { getDailyDefaultsAction } from '@/app/actions/daily-defaults';
 import { ScreenHelpButton } from '@/components/layout/screen-help-button';
+import { redirect } from 'next/navigation';
 
 export default async function NewDiaryPage() {
   await requireAuth();
+  const context = await getReadContext();
+  if (context.viewingOther) {
+    redirect('/dashboard');
+  }
   const defaultsResult = await getDailyDefaultsAction();
   const defaults = defaultsResult?.defaults;
 

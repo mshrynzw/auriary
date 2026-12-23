@@ -1,5 +1,6 @@
-import { getAuth } from '@/lib/auth';
 import { getDiaryAction } from '@/app/actions/diary';
+import { requireReadable } from '@/lib/viewer';
+import { PrivateUserNotice } from '@/components/viewer/private-user-notice';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
@@ -16,7 +17,10 @@ type PageProps = {
 };
 
 export default async function DiaryDetailPage({ params }: PageProps) {
-  const { userProfile } = await getAuth();
+  const context = await requireReadable();
+  if (context.hideAll) {
+    return <PrivateUserNotice displayName={context.displayName} />;
+  }
   const { id } = await params;
   const diaryId = parseInt(id, 10);
 
@@ -30,7 +34,7 @@ export default async function DiaryDetailPage({ params }: PageProps) {
   }
 
   const diary = result.diary;
-  const isAuthenticated = !!userProfile;
+  const isAuthenticated = context.canWrite;
 
   return (
     <div className="aurialy ">

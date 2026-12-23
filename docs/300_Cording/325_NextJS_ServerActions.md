@@ -4,6 +4,8 @@
 
 Next.js 16 の **Server Actions** を活用した実装方針を定めます。Server Actions により、API Route を経由せずにサーバー関数を直接呼び出せます。
 
+現行の作成・更新・削除は D1 を使い、セッションの `user_id` を条件にします。閲覧中の読み取りは `src/lib/viewer.ts` の閲覧対象と公開設定で絞ります。下の Supabase の例は旧構成です。
+
 ---
 
 ## 1. Server Actions の概要

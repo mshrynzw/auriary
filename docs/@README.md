@@ -67,7 +67,7 @@
 **目的：** システムに求められる機能要件・非機能要件・制約条件を明確化
 
 - [000_Requirements.md](./000_Requirements/000_Requirements.md)
-  - 機能要件（認証、日記管理、AI連携、カレンダー、分析機能など）
+  - 機能要件（認証、閲覧者、日記管理、AI連携、カレンダー、分析機能など）
   - 非機能要件（パフォーマンス、セキュリティ、可用性、保守性）
   - データ要件、制約条件、リスク、受入基準
 
@@ -92,18 +92,18 @@
 - [202_DetailedDesign_Architecture.md](./200_DetailedDesign/202_DetailedDesign_Architecture.md)
   - Next.js 16 App Router 構成
   - Cloudflare Workers と D1
-  - デプロイ構成（OpenNext。遠隔 D1 は未作成）
+  - デプロイ構成（OpenNext。本番 D1 は `env.production`）
 
 #### UI設計
 
 - [203_DetailedDesign_UI.md](./200_DetailedDesign/203_DetailedDesign_UI.md)
-  - 画面一覧（トップ、日記一覧、日記詳細、日記編集、カレンダー、分析、設定）
+  - 画面一覧（トップ、閲覧ユーザー一覧、日記一覧、日記詳細、日記編集、カレンダー、分析、設定）
   - 各画面のURL、概要、使用コンポーネント、UI構成
 
 #### 機能設計
 
 - [204_DetailedDesign_Functions.md](./200_DetailedDesign/204_DetailedDesign_Functions.md)
-  - 認証（メールとパスワード、セッション）
+  - 認証（メールとパスワード、セッション、閲覧者）
   - 日記管理機能（作成・更新・削除、AI Summary生成）
   - タグ管理（自動生成・手動追加）
   - カレンダー（月/週/日ビュー、フィルタリング）
@@ -113,7 +113,7 @@
 
 - [205_DetailedDesign_Database.md](./200_DetailedDesign/205_DetailedDesign_Database.md)
   - 主要テーブル概要
-  - セッションの user_id による所有者チェック（RLS は無い）
+  - セッションの user_id による書き込みと、閲覧者向け公開設定（RLS は無い）
 - [205_DetailedDesign_ER_Diagram.md](./200_DetailedDesign/205_DetailedDesign_ER_Diagram.md)
   - ER図（Mermaid形式）
 - [205_DetailedDesign_Table_Definition.md](./200_DetailedDesign/205_DetailedDesign_Table_Definition.md)
@@ -143,7 +143,7 @@
 #### セキュリティ設計
 
 - [208_DetailedDesign_Security.md](./200_DetailedDesign/208_DetailedDesign_Security.md)
-  - 所有者チェックとセッション Cookie
+  - 所有者チェック、閲覧 Cookie、セッション Cookie
   - Auth Cookie
   - XSS / CSRF 対策
   - API 認証フロー

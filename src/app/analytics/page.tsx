@@ -1,12 +1,16 @@
-import { requireAuth } from '@/lib/auth';
+import { requireReadable } from '@/lib/viewer';
 import { getDiariesAction } from '@/app/actions/diary';
 import { AnalyticsView } from './analytics-view';
 import { ScreenHelpButton } from '@/components/layout/screen-help-button';
+import { PrivateUserNotice } from '@/components/viewer/private-user-notice';
+import { chartShareFlags } from '@/lib/share-chart';
 
 export default async function AnalyticsPage() {
-  await requireAuth();
+  const context = await requireReadable();
+  if (context.hideAll) {
+    return <PrivateUserNotice displayName={context.displayName} />;
+  }
 
-  // 過去30日間の日記を取得
   const endDate = new Date();
   const startDate = new Date();
   startDate.setDate(startDate.getDate() - 30);
@@ -17,6 +21,7 @@ export default async function AnalyticsPage() {
   });
 
   const diaries = result.diaries || [];
+  const allowed = chartShareFlags(context.kind === 'viewer' ? context.settings : null);
 
   return (
     <div className="aurialy ">
@@ -33,7 +38,11 @@ export default async function AnalyticsPage() {
           />
         </div>
 
-        <AnalyticsView diaries={diaries} />
+        <AnalyticsView
+          diaries={diaries}
+          showMood={allowed.mood}
+          showSleepQuality={allowed.sleepQuality}
+        />
       </div>
     </div>
   );

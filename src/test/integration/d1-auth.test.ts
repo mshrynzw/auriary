@@ -28,6 +28,15 @@ describe('D1 の登録とログイン', () => {
     sqlite = new DatabaseSync(':memory:');
     sqlite.exec('PRAGMA foreign_keys = ON');
     sqlite.exec(fs.readFileSync(schemaPath, 'utf8'));
+    sqlite.exec(
+      fs.readFileSync(
+        path.resolve(
+          path.dirname(fileURLToPath(import.meta.url)),
+          '../../../migrations/0005_viewer_share.sql',
+        ),
+        'utf8',
+      ),
+    );
   });
 
   afterAll(() => {

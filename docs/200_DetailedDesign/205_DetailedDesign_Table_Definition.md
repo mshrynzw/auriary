@@ -24,6 +24,40 @@
 
 ---
 
+## m_user_share_settings（閲覧者向けの公開設定）
+
+ユーザーごとの公開設定。1 が表示、0 が非表示。行が無いときはすべて表示として扱う。定義は `migrations/0005_viewer_share.sql`。
+
+| No | 物理名 | 論理名 | 型 | NULL | キー | 説明 |
+| -- | --- | --- | --- | --- | --- | --- |
+| 1 | user_id | ユーザーID | INTEGER | NOT NULL | PK | `m_users.id`。 |
+| 2 | hide_all | すべて非表示 | INTEGER | NOT NULL | | 1 のあいだは項目設定より優先して内容を出さない。 |
+| 3 | share_mood | 感情スコア | INTEGER | NOT NULL | | 感情スコア（AI分析）。 |
+| 4 | share_sleep_hours | 睡眠時間 | INTEGER | NOT NULL | | 就寝・起床。 |
+| 5 | share_sleep_quality | 睡眠の質 | INTEGER | NOT NULL | | |
+| 6 | share_bath_times | 入浴時刻 | INTEGER | NOT NULL | | |
+| 7 | share_wake_level | 起床時の気分 | INTEGER | NOT NULL | | |
+| 8 | share_daytime_level | 日中の気分 | INTEGER | NOT NULL | | |
+| 9 | share_pre_sleep_level | 就寝前の気分 | INTEGER | NOT NULL | | |
+| 10 | share_bipolar_self_level | 躁鬱（自己判定） | INTEGER | NOT NULL | | |
+| 11 | share_med_adherence_level | 服薬遵守度 | INTEGER | NOT NULL | | |
+| 12 | share_appetite_level | 食欲レベル | INTEGER | NOT NULL | | |
+| 13 | share_sleep_desire_level | 睡眠欲レベル | INTEGER | NOT NULL | | |
+| 14 | share_exercise_level | 運動レベル | INTEGER | NOT NULL | | |
+| 15 | share_systolic | 収縮期血圧 | INTEGER | NOT NULL | | |
+| 16 | share_diastolic | 拡張期血圧 | INTEGER | NOT NULL | | |
+| 17 | share_pulse | 脈拍 | INTEGER | NOT NULL | | |
+| 18 | share_od | OD | INTEGER | NOT NULL | | |
+| 19 | share_alcohol | アルコール | INTEGER | NOT NULL | | |
+| 20 | share_blood_pressure_screen | 血圧画面 | INTEGER | NOT NULL | | 0 なら `/blood-pressure` を出さない。 |
+| 21 | share_income_expense_screen | 収支画面 | INTEGER | NOT NULL | | 0 なら収支画面とダッシュボードの金額を出さない。 |
+| 22 | created_at | 作成日時 | TEXT | NOT NULL | | ISO 8601。 |
+| 23 | updated_at | 更新日時 | TEXT | NOT NULL | | アプリが更新する。 |
+
+日記本文の公開は日付ごとで、`t_diaries.share_note`（INTEGER 0/1、既定 1）です。0 のとき本文、AI 要約、強調表示を隠します。
+
+---
+
 ## t_sessions（セッション）
 
 Cookie のトークンそのものは保存しない。SHA-256 の 16 進 64 文字だけを保存する。
@@ -157,6 +191,7 @@ Cookie のトークンそのものは保存しない。SHA-256 の 16 進 64 文
 | 14 | sleep_desire_level | 睡眠欲レベル         | SMALLINT    | NULL     |    | 0〜10。                  |
 | 15 | exercise_level     | 運動レベル           | SMALLINT    | NULL     |    | 0〜10。0=全くしない、10=たくさんする。 |
 | 16 | note      | 日記本文（Markdown） | TEXT        | NULL     |    | 自由記述。Markdownで記録。     |
+| 16a | share_note | 本文の公開 | INTEGER | NOT NULL | | 1 で本文を出す。0 で本文、AI 要約、強調表示を隠す。既定 1。 |
 | 17 | has_od             | OD発生フラグ        | BOOLEAN     | NULL     |    | その日に OD があったか。        |
 | 18 | od_times            | OD情報配列          | JSONB       | NULL     |    | ODの時刻・量・単位・メモを配列で保持。各要素は `{occurred_at, amount, amount_unit, context_memo, source_id}` の形式。 |
 | 19 | source_id          | 元レコードID        | BIGINT      | NULL     |    | バージョン管理用。             |

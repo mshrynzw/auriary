@@ -19,7 +19,7 @@
 
 auriary プロジェクトでは、以下の優先順位で単体テストを実装します：
 
-1. **最優先**: Zod スキーマ、バリデーション関数
+1. **最優先**: Zod スキーマ、バリデーション関数。公開設定の項目制限は `src/lib/share-redact.test.ts`、`src/lib/share-chart.test.ts`、`src/schemas/forms/share-settings-form.test.ts`
 2. **高優先**: ビジネスロジック、計算関数、フォーマット関数
 3. **中優先**: ユーティリティ関数、ヘルパー関数
 4. **低優先**: 単純なゲッター/セッター、定数の定義

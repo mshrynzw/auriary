@@ -31,10 +31,12 @@ import {
   formatDailyAxisLabel,
 } from '@/lib/chart-axis-date';
 import { type BankTransactionRow, type DiaryRow } from '@/schemas';
+import { ALL_CHART_SHARE_FLAGS, type ChartShareFlags } from '@/lib/share-chart';
 
 type ChartProps = {
   diaries: DiaryRow[];
   transactions: BankTransactionRow[];
+  allowed?: ChartShareFlags;
 };
 
 type VisibilitySettings = {
@@ -243,7 +245,41 @@ function ChartHeaderControls({
   );
 }
 
-export function UnifiedChart({ diaries, transactions }: ChartProps) {
+function ChartVisibilityToggle({
+  id,
+  label,
+  checked,
+  visible,
+  onCheckedChange,
+}: {
+  id: string;
+  label: string;
+  checked: boolean;
+  visible: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  if (!visible) {
+    return null;
+  }
+  return (
+    <div className="flex items-center space-x-2">
+      <Checkbox
+        id={id}
+        checked={checked}
+        onCheckedChange={(next) => onCheckedChange(next === true)}
+      />
+      <Label htmlFor={id} className="text-sm cursor-pointer">
+        {label}
+      </Label>
+    </div>
+  );
+}
+
+export function UnifiedChart({
+  diaries,
+  transactions,
+  allowed = ALL_CHART_SHARE_FLAGS,
+}: ChartProps) {
   const [visibility, setVisibility] = useState<VisibilitySettings>(DEFAULT_VISIBILITY);
   const [period, setPeriod] = useState<PeriodOption>('1month');
   const [granularity, setGranularity] = useState<GranularityOption>('daily');
@@ -681,7 +717,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
             />
             <Legend />
             {/* 睡眠時間（棒グラフ） */}
-            {visibility.sleepHours && (
+            {allowed.sleepHours && visibility.sleepHours && (
               <Bar
                 yAxisId="left"
                 dataKey="sleepHours"
@@ -692,7 +728,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 radius={[4, 4, 0, 0]}
               />
             )}
-            {visibility.paymentTotal && (
+            {allowed.paymentTotal && visibility.paymentTotal && (
               <Bar
                 yAxisId="money"
                 dataKey="paymentTotalDisplay"
@@ -703,7 +739,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 barSize={8}
               />
             )}
-            {visibility.depositTotal && (
+            {allowed.depositTotal && visibility.depositTotal && (
               <Bar
                 yAxisId="money"
                 dataKey="depositTotalDisplay"
@@ -715,7 +751,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
               />
             )}
             {/* 感情スコア（AI分析）（折れ線） */}
-            {visibility.mood && (
+            {allowed.mood && visibility.mood && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -728,7 +764,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
               />
             )}
             {/* 7項目（折れ線） */}
-            {visibility.sleepQuality && (
+            {allowed.sleepQuality && visibility.sleepQuality && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -740,7 +776,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 name="睡眠の質"
               />
             )}
-            {visibility.bipolarSelfLevel && (
+            {allowed.bipolarSelfLevel && visibility.bipolarSelfLevel && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -752,7 +788,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 name="躁鬱（自己判定）"
               />
             )}
-            {visibility.wakeLevel && (
+            {allowed.wakeLevel && visibility.wakeLevel && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -764,7 +800,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 name="起床時の気分"
               />
             )}
-            {visibility.daytimeLevel && (
+            {allowed.daytimeLevel && visibility.daytimeLevel && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -776,7 +812,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 name="日中の気分"
               />
             )}
-            {visibility.preSleepLevel && (
+            {allowed.preSleepLevel && visibility.preSleepLevel && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -788,7 +824,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 name="就寝前の気分"
               />
             )}
-            {visibility.medAdherenceLevel && (
+            {allowed.medAdherenceLevel && visibility.medAdherenceLevel && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -800,7 +836,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 name="服薬遵守度"
               />
             )}
-            {visibility.appetiteLevel && (
+            {allowed.appetiteLevel && visibility.appetiteLevel && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -812,7 +848,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 name="食欲レベル"
               />
             )}
-            {visibility.sleepDesireLevel && (
+            {allowed.sleepDesireLevel && visibility.sleepDesireLevel && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -824,7 +860,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
                 name="睡眠欲レベル"
               />
             )}
-            {visibility.exerciseLevel && (
+            {allowed.exerciseLevel && visibility.exerciseLevel && (
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -837,7 +873,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
               />
             )}
             {/* OD回数（棒グラフ） */}
-            {visibility.odTimes && (
+            {allowed.odTimes && visibility.odTimes && (
               <Bar
                 yAxisId="right"
                 dataKey="odTimes"
@@ -849,7 +885,7 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
               />
             )}
             {/* アルコール摂取回数（棒グラフ） */}
-            {visibility.alcoholTimes && (
+            {allowed.alcoholTimes && visibility.alcoholTimes && (
               <Bar
                 yAxisId="right"
                 dataKey="alcoholTimes"
@@ -866,162 +902,111 @@ export function UnifiedChart({ diaries, transactions }: ChartProps) {
         <div className="mb-4 p-4 border rounded-lg bg-muted/50">
           <div className="text-sm font-medium mb-3">表示項目</div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="mood"
-                checked={visibility.mood}
-                onCheckedChange={(checked) => updateVisibility('mood', checked === true)}
-              />
-              <Label htmlFor="mood" className="text-sm cursor-pointer">
-                感情スコア（AI分析）
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="sleepHours"
-                checked={visibility.sleepHours}
-                onCheckedChange={(checked) => updateVisibility('sleepHours', checked === true)}
-              />
-              <Label htmlFor="sleepHours" className="text-sm cursor-pointer">
-                睡眠時間
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="sleepQuality"
-                checked={visibility.sleepQuality}
-                onCheckedChange={(checked) => updateVisibility('sleepQuality', checked === true)}
-              />
-              <Label htmlFor="sleepQuality" className="text-sm cursor-pointer">
-                睡眠の質
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="bipolarSelfLevel"
-                checked={visibility.bipolarSelfLevel}
-                onCheckedChange={(checked) =>
-                  updateVisibility('bipolarSelfLevel', checked === true)
-                }
-              />
-              <Label htmlFor="bipolarSelfLevel" className="text-sm cursor-pointer">
-                躁鬱（自己判定）
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="wakeLevel"
-                checked={visibility.wakeLevel}
-                onCheckedChange={(checked) => updateVisibility('wakeLevel', checked === true)}
-              />
-              <Label htmlFor="wakeLevel" className="text-sm cursor-pointer">
-                起床時の気分
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="daytimeLevel"
-                checked={visibility.daytimeLevel}
-                onCheckedChange={(checked) => updateVisibility('daytimeLevel', checked === true)}
-              />
-              <Label htmlFor="daytimeLevel" className="text-sm cursor-pointer">
-                日中の気分
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="preSleepLevel"
-                checked={visibility.preSleepLevel}
-                onCheckedChange={(checked) => updateVisibility('preSleepLevel', checked === true)}
-              />
-              <Label htmlFor="preSleepLevel" className="text-sm cursor-pointer">
-                就寝前の気分
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="medAdherenceLevel"
-                checked={visibility.medAdherenceLevel}
-                onCheckedChange={(checked) =>
-                  updateVisibility('medAdherenceLevel', checked === true)
-                }
-              />
-              <Label htmlFor="medAdherenceLevel" className="text-sm cursor-pointer">
-                服薬遵守度
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="appetiteLevel"
-                checked={visibility.appetiteLevel}
-                onCheckedChange={(checked) => updateVisibility('appetiteLevel', checked === true)}
-              />
-              <Label htmlFor="appetiteLevel" className="text-sm cursor-pointer">
-                食欲レベル
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="sleepDesireLevel"
-                checked={visibility.sleepDesireLevel}
-                onCheckedChange={(checked) =>
-                  updateVisibility('sleepDesireLevel', checked === true)
-                }
-              />
-              <Label htmlFor="sleepDesireLevel" className="text-sm cursor-pointer">
-                睡眠欲レベル
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="exerciseLevel"
-                checked={visibility.exerciseLevel}
-                onCheckedChange={(checked) => updateVisibility('exerciseLevel', checked === true)}
-              />
-              <Label htmlFor="exerciseLevel" className="text-sm cursor-pointer">
-                運動レベル
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="odTimes"
-                checked={visibility.odTimes}
-                onCheckedChange={(checked) => updateVisibility('odTimes', checked === true)}
-              />
-              <Label htmlFor="odTimes" className="text-sm cursor-pointer">
-                OD回数
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="alcoholTimes"
-                checked={visibility.alcoholTimes}
-                onCheckedChange={(checked) => updateVisibility('alcoholTimes', checked === true)}
-              />
-              <Label htmlFor="alcoholTimes" className="text-sm cursor-pointer">
-                アルコール摂取回数
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="paymentTotal"
-                checked={visibility.paymentTotal}
-                onCheckedChange={(checked) => updateVisibility('paymentTotal', checked === true)}
-              />
-              <Label htmlFor="paymentTotal" className="text-sm cursor-pointer">
-                支払（合計）
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="depositTotal"
-                checked={visibility.depositTotal}
-                onCheckedChange={(checked) => updateVisibility('depositTotal', checked === true)}
-              />
-              <Label htmlFor="depositTotal" className="text-sm cursor-pointer">
-                入金（合計）
-              </Label>
-            </div>
+            <ChartVisibilityToggle
+              id="mood"
+              label="感情スコア（AI分析）"
+              checked={visibility.mood}
+              visible={allowed.mood}
+              onCheckedChange={(checked) => updateVisibility('mood', checked)}
+            />
+            <ChartVisibilityToggle
+              id="sleepHours"
+              label="睡眠時間"
+              checked={visibility.sleepHours}
+              visible={allowed.sleepHours}
+              onCheckedChange={(checked) => updateVisibility('sleepHours', checked)}
+            />
+            <ChartVisibilityToggle
+              id="sleepQuality"
+              label="睡眠の質"
+              checked={visibility.sleepQuality}
+              visible={allowed.sleepQuality}
+              onCheckedChange={(checked) => updateVisibility('sleepQuality', checked)}
+            />
+            <ChartVisibilityToggle
+              id="bipolarSelfLevel"
+              label="躁鬱（自己判定）"
+              checked={visibility.bipolarSelfLevel}
+              visible={allowed.bipolarSelfLevel}
+              onCheckedChange={(checked) => updateVisibility('bipolarSelfLevel', checked)}
+            />
+            <ChartVisibilityToggle
+              id="wakeLevel"
+              label="起床時の気分"
+              checked={visibility.wakeLevel}
+              visible={allowed.wakeLevel}
+              onCheckedChange={(checked) => updateVisibility('wakeLevel', checked)}
+            />
+            <ChartVisibilityToggle
+              id="daytimeLevel"
+              label="日中の気分"
+              checked={visibility.daytimeLevel}
+              visible={allowed.daytimeLevel}
+              onCheckedChange={(checked) => updateVisibility('daytimeLevel', checked)}
+            />
+            <ChartVisibilityToggle
+              id="preSleepLevel"
+              label="就寝前の気分"
+              checked={visibility.preSleepLevel}
+              visible={allowed.preSleepLevel}
+              onCheckedChange={(checked) => updateVisibility('preSleepLevel', checked)}
+            />
+            <ChartVisibilityToggle
+              id="medAdherenceLevel"
+              label="服薬遵守度"
+              checked={visibility.medAdherenceLevel}
+              visible={allowed.medAdherenceLevel}
+              onCheckedChange={(checked) => updateVisibility('medAdherenceLevel', checked)}
+            />
+            <ChartVisibilityToggle
+              id="appetiteLevel"
+              label="食欲レベル"
+              checked={visibility.appetiteLevel}
+              visible={allowed.appetiteLevel}
+              onCheckedChange={(checked) => updateVisibility('appetiteLevel', checked)}
+            />
+            <ChartVisibilityToggle
+              id="sleepDesireLevel"
+              label="睡眠欲レベル"
+              checked={visibility.sleepDesireLevel}
+              visible={allowed.sleepDesireLevel}
+              onCheckedChange={(checked) => updateVisibility('sleepDesireLevel', checked)}
+            />
+            <ChartVisibilityToggle
+              id="exerciseLevel"
+              label="運動レベル"
+              checked={visibility.exerciseLevel}
+              visible={allowed.exerciseLevel}
+              onCheckedChange={(checked) => updateVisibility('exerciseLevel', checked)}
+            />
+            <ChartVisibilityToggle
+              id="odTimes"
+              label="OD回数"
+              checked={visibility.odTimes}
+              visible={allowed.odTimes}
+              onCheckedChange={(checked) => updateVisibility('odTimes', checked)}
+            />
+            <ChartVisibilityToggle
+              id="alcoholTimes"
+              label="アルコール摂取回数"
+              checked={visibility.alcoholTimes}
+              visible={allowed.alcoholTimes}
+              onCheckedChange={(checked) => updateVisibility('alcoholTimes', checked)}
+            />
+            <ChartVisibilityToggle
+              id="paymentTotal"
+              label="支払（合計）"
+              checked={visibility.paymentTotal}
+              visible={allowed.paymentTotal}
+              onCheckedChange={(checked) => updateVisibility('paymentTotal', checked)}
+            />
+            <ChartVisibilityToggle
+              id="depositTotal"
+              label="入金（合計）"
+              checked={visibility.depositTotal}
+              visible={allowed.depositTotal}
+              onCheckedChange={(checked) => updateVisibility('depositTotal', checked)}
+            />
           </div>
         </div>
       </CardContent>

@@ -6,7 +6,12 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ChartArea, BookOpen, Calendar, BarChart3, Wallet, HeartPulse } from 'lucide-react';
 
-export function NavMenu() {
+type NavMenuProps = {
+  showBloodPressure?: boolean;
+  showIncomeExpense?: boolean;
+};
+
+export function NavMenu({ showBloodPressure = true, showIncomeExpense = true }: NavMenuProps) {
   const pathname = usePathname();
 
   return (
@@ -51,26 +56,30 @@ export function NavMenu() {
         <BarChart3 className="mr-2 h-4 w-4" />
         分析
       </Link>
-      <Link
-        href="/blood-pressure"
-        className={cn(
-          buttonVariants({ variant: 'ghost', size: 'sm' }),
-          pathname === '/blood-pressure' ? 'animate-dimlight' : 'cursor-pointer',
-        )}
-      >
-        <HeartPulse className="mr-2 h-4 w-4" />
-        血圧
-      </Link>
-      <Link
-        href="/income-expense"
-        className={cn(
-          buttonVariants({ variant: 'ghost', size: 'sm' }),
-          pathname === '/income-expense' ? 'animate-dimlight' : 'cursor-pointer',
-        )}
-      >
-        <Wallet className="mr-2 h-4 w-4" />
-        収支
-      </Link>
+      {showBloodPressure && (
+        <Link
+          href="/blood-pressure"
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'sm' }),
+            pathname === '/blood-pressure' ? 'animate-dimlight' : 'cursor-pointer',
+          )}
+        >
+          <HeartPulse className="mr-2 h-4 w-4" />
+          血圧
+        </Link>
+      )}
+      {showIncomeExpense && (
+        <Link
+          href="/income-expense"
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'sm' }),
+            pathname === '/income-expense' ? 'animate-dimlight' : 'cursor-pointer',
+          )}
+        >
+          <Wallet className="mr-2 h-4 w-4" />
+          収支
+        </Link>
+      )}
     </nav>
   );
 }

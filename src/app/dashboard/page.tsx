@@ -7,26 +7,33 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { SentimentText } from '@/components/diary/sentiment-text';
 import { WeekdayDate } from '@/components/weekday-date';
-import { getAuth } from '@/lib/auth';
+import { requireReadable } from '@/lib/viewer';
+import { PrivateUserNotice } from '@/components/viewer/private-user-notice';
 import { DiaryEditDeleteButtons } from '@/components/diary/diary-edit-delete-buttons';
 import { UnifiedChartClient } from './unified-chart-client';
 import { PurposeChartsClient } from './purpose-charts-client';
 import { getBankTransactionsAction } from '@/app/actions/bank-transaction';
 import { getBankPurposesAction } from '@/app/actions/bank-purpose';
 import type { BankPurpose } from '@/schemas/tables/m_bank_purposes';
+import { chartShareFlags } from '@/lib/share-chart';
 
 export default async function DashboardPage() {
-  const { userProfile } = await getAuth();
-  const isAuthenticated = !!userProfile;
+  const context = await requireReadable();
+  if (context.hideAll) {
+    return <PrivateUserNotice displayName={context.displayName} />;
+  }
+  const isAuthenticated = context.canWrite;
+  const allowed = chartShareFlags(context.kind === 'viewer' ? context.settings : null);
+  const showIncomeExpense = allowed.paymentTotal;
   // 全期間の日記を取得（統計用）
   const [allDiariesResult, allBankTransactionsResult] = await Promise.all([
     getDiariesAction(),
     getBankTransactionsAction(),
   ]);
   const allDiaries = allDiariesResult.diaries || [];
-  const allBankTransactions = allBankTransactionsResult.transactions || [];
+  const allBankTransactions = showIncomeExpense ? allBankTransactionsResult.transactions || [] : [];
   let purposes: BankPurpose[] = [];
-  if (userProfile) {
+  if (showIncomeExpense) {
     const listed = await getBankPurposesAction();
     if ('purposes' in listed) purposes = listed.purposes;
   }
@@ -89,40 +96,50 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">平均感情スコア（AI分析）</CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{avgMood ? avgMood.toFixed(1) : '-'}</div>
-              <p className="text-xs text-muted-foreground">{avgMood ? '/ 10.0' : 'データなし'}</p>
-            </CardContent>
-          </Card>
+          {allowed.mood && (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">平均感情スコア（AI分析）</CardTitle>
+                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{avgMood ? avgMood.toFixed(1) : '-'}</div>
+                <p className="text-xs text-muted-foreground">{avgMood ? '/ 10.0' : 'データなし'}</p>
+              </CardContent>
+            </Card>
+          )}
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">平均睡眠の質</CardTitle>
-              <Moon className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {avgSleepQuality ? avgSleepQuality.toFixed(1) : '-'}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {avgSleepQuality ? '/ 10.0' : 'データなし'}
-              </p>
-            </CardContent>
-          </Card>
+          {allowed.sleepQuality && (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">平均睡眠の質</CardTitle>
+                <Moon className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {avgSleepQuality ? avgSleepQuality.toFixed(1) : '-'}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {avgSleepQuality ? '/ 10.0' : 'データなし'}
+                </p>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* 統合グラフ */}
         <div className="mb-8">
-          <UnifiedChartClient diaries={allDiaries} transactions={allBankTransactions} />
+          <UnifiedChartClient
+            diaries={allDiaries}
+            transactions={allBankTransactions}
+            allowed={allowed}
+          />
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <PurposeChartsClient transactions={allBankTransactions} purposes={purposes} />
+          {showIncomeExpense && (
+            <PurposeChartsClient transactions={allBankTransactions} purposes={purposes} />
+          )}
 
           {/* 最近の日記 */}
           <Card className="md:col-span-2">
@@ -142,10 +159,12 @@ export default async function DashboardPage() {
               {recentDiaries.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-muted-foreground mb-4">まだ日記がありません</p>
-                  <Link href="/diary/new" className={cn(buttonVariants(), 'cursor-pointer')}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    最初の日記を作成
-                  </Link>
+                  {isAuthenticated && (
+                    <Link href="/diary/new" className={cn(buttonVariants(), 'cursor-pointer')}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      最初の日記を作成
+                    </Link>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -175,7 +194,7 @@ export default async function DashboardPage() {
                         </div>
                       </Link>
                       <div className="flex shrink-0 flex-col items-end justify-end gap-2">
-                        {diary.mood && (
+                        {allowed.mood && diary.mood && (
                           <div className="text-sm font-medium text-right">
                             感情スコア（AI分析）: {diary.mood}/10
                           </div>
@@ -198,16 +217,18 @@ export default async function DashboardPage() {
               <CardTitle>クイックアクション</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Link
-                href="/diary/new"
-                className={cn(
-                  buttonVariants({ size: 'lg' }),
-                  'w-full justify-start cursor-pointer',
-                )}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                新しい日記を作成
-              </Link>
+              {isAuthenticated && (
+                <Link
+                  href="/diary/new"
+                  className={cn(
+                    buttonVariants({ size: 'lg' }),
+                    'w-full justify-start cursor-pointer',
+                  )}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  新しい日記を作成
+                </Link>
+              )}
               <Link
                 href="/diary"
                 className={cn(

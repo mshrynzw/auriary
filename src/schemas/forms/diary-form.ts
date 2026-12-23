@@ -79,6 +79,7 @@ const diaryFormObjectSchema = z.object({
   sleep_end_at: z.string().optional(),
   bath_start_at: z.string().optional(),
   bath_end_at: z.string().optional(),
+  share_note: z.boolean().optional(),
 });
 
 /**

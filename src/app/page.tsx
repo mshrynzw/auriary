@@ -3,7 +3,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { LogIn, UserPlus, BookOpen } from 'lucide-react';
+import { LogIn, UserPlus, BookOpen, Eye } from 'lucide-react';
 
 export default async function HomePage() {
   const { user, userProfile } = await getAuth();
@@ -53,6 +53,13 @@ export default async function HomePage() {
             >
               <UserPlus className="mr-2 h-4 w-4" />
               新規登録
+            </Link>
+            <Link
+              href="/viewers"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full')}
+            >
+              <Eye className="mr-2 h-4 w-4" />
+              ログインせずに閲覧する
             </Link>
           </div>
         </CardContent>

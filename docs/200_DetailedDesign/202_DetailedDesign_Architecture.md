@@ -32,12 +32,12 @@ graph TB
 
 **データの置き場所：**
 
-- **D1（SQLite）**：ユーザー、セッション、日記、入出金、服薬、デフォルト設定
+- **D1（SQLite）**：ユーザー、セッション、公開設定、日記、入出金、服薬、デフォルト設定
 - **binding `DB`**：Workers と `next dev` からこの名前で開く。開発時に binding が取れないときだけ、`.wrangler` 配下の SQLite ファイルを直接開く
-- **所有者チェック**：D1 に RLS はない。読み書きはセッションの `user_id` を条件にする。クライアントから渡された `user_id` は信用しない
-- **認証**：メールとパスワード。Supabase Auth は使わない
+- **所有者チェック**：D1 に RLS はない。作成・更新・削除はセッションの `user_id` を条件にする。閲覧中の読み取りは Cookie `auriary_viewer` のユーザー ID と公開設定で絞る。クライアントから渡された `user_id` は書き込みに使わない
+- **認証**：メールとパスワード。Supabase Auth は使わない。閲覧はログインなしでもできる
 
-遠隔の D1 は未作成です。`wrangler.jsonc` の `database_id` はプレースホルダです。本番データの移行は、指示があるまで行いません。
+`wrangler.jsonc` のトップレベルの `database_id` はローカル用プレースホルダです。本番の ID は `env.production` にあります。
 
 ### 2.3 Frontend Architecture
 

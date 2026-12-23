@@ -9,6 +9,7 @@
 - 真偽値は INTEGER の 0 と 1
 - `created_by`、`updated_by`、`deleted_by` は `m_users.id`。PostgreSQL のトリガー、RLS、`auth.uid()` は置かない
 - `m_users.auth_user_id` は無い。メールアドレスと `password_hash` をユーザー行に持つ
+- 閲覧者向けの公開設定は `m_user_share_settings`。日記本文の日付ごとの公開は `t_diaries.share_note`。初期値は表示
 
 ### 5.1 ER図
 
@@ -38,7 +39,7 @@
 
 **アクセス:**
 
-- アプリがセッションの `user_id` で自分の行だけを読む。RLS はない
+- 本人の行はセッションの `user_id` で読む。閲覧者一覧は有効ユーザーの `id` と `display_name` だけを返す。RLS はない
 
 #### 5.3.1a t_sessions（セッション）
 
@@ -81,7 +82,7 @@ Cookie に載せるトークンの SHA-256 だけを保存する。
 
 **アクセス:**
 
-- アプリがセッションの `user_id` で、本人の日記だけを読む、作る、更新する、ソフトデリートする
+- 作成・更新・ソフトデリートはセッションの `user_id` で本人の日記だけを扱う。閲覧中の読み取りは閲覧 Cookie のユーザー ID と公開設定で絞る。`share_note` が 0 の日は本文、AI 要約、強調表示を出さない
 
 #### 5.3.3 t_diary_attachments（日記添付）
 

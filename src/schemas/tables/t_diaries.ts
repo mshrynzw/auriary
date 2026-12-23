@@ -85,6 +85,7 @@ export const diaryRowSchema = commonColumnsSchema.extend({
       model_used: z.string().optional(),
     })
     .nullable(),
+  share_note: z.boolean().optional().default(true),
 });
 
 /**

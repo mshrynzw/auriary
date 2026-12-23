@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { authRedirectTarget } from '@/lib/auth/routes';
 import { SESSION_COOKIE, sessionCookieAttributes, verifySession } from '@/lib/auth/session';
+import { parseViewerUserId, VIEWER_COOKIE } from '@/lib/viewer-cookie';
 import { getDatabase } from '@/lib/db';
 
 export async function proxy(request: NextRequest) {
@@ -21,7 +22,8 @@ export async function proxy(request: NextRequest) {
   }
 
   const pathname = request.nextUrl.pathname;
-  const target = authRedirectTarget(pathname, isAuthenticated);
+  const hasViewer = parseViewerUserId(request.cookies.get(VIEWER_COOKIE.name)?.value) !== null;
+  const target = authRedirectTarget(pathname, isAuthenticated, hasViewer);
 
   if (target) {
     const redirectUrl = new URL(target, request.url);

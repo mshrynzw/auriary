@@ -23,3 +23,4 @@ export * from './tables/m_bank_purposes';
 export * from './forms/diary-form';
 export * from './forms/auth-form';
 export * from './forms/settings-form';
+export * from './forms/share-settings-form';

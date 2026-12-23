@@ -33,6 +33,7 @@ describe('D1 の収支手動取り込み', () => {
         'utf8',
       ),
     );
+    sqlite.exec(fs.readFileSync(path.join(migrationsDir, '0005_viewer_share.sql'), 'utf8'));
   });
 
   afterAll(() => {

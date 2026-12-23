@@ -26,6 +26,8 @@ pnpm d1:migrate:local
 pnpm dev
 ```
 
+閲覧者向けの公開設定は `migrations/0005_viewer_share.sql` です。本番の D1 `auriary` には適用済みです。Worker `auriary-production` にも、この公開設定を読む版を出しています。新たにマイグレーションを足したときは、デプロイの前に `env.production` の D1 へ適用します。
+
 `pnpm dev` は `next dev` です。`next.config.ts` の `initOpenNextCloudflareForDev()` が、wrangler のローカル D1 を binding `DB` として渡します。binding が取れない開発時だけ、`.wrangler` 配下の SQLite を直接開きます。
 
 型の生成:

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { type DiaryRow } from '@/schemas';
+import { ALL_CHART_SHARE_FLAGS, type ChartShareFlags } from '@/lib/share-chart';
 
 const BloodPressureChartsNoSSR = dynamic(
   () => import('./blood-pressure-charts').then((mod) => mod.BloodPressureCharts),
@@ -15,8 +16,12 @@ const BloodPressureChartsNoSSR = dynamic(
 
 type BloodPressureChartsClientProps = {
   diaries: DiaryRow[];
+  allowed?: ChartShareFlags;
 };
 
-export function BloodPressureChartsClient({ diaries }: BloodPressureChartsClientProps) {
-  return <BloodPressureChartsNoSSR diaries={diaries} />;
+export function BloodPressureChartsClient({
+  diaries,
+  allowed = ALL_CHART_SHARE_FLAGS,
+}: BloodPressureChartsClientProps) {
+  return <BloodPressureChartsNoSSR diaries={diaries} allowed={allowed} />;
 }

@@ -1,8 +1,9 @@
 import { requireAuth } from '@/lib/auth';
+import { getReadContext } from '@/lib/viewer';
 import { getDiaryAction } from '@/app/actions/diary';
 import { getDailyDefaultsAction } from '@/app/actions/daily-defaults';
 import { DiaryEditor } from '../../diary-editor';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ScreenHelpButton } from '@/components/layout/screen-help-button';
 
 type PageProps = {
@@ -11,6 +12,10 @@ type PageProps = {
 
 export default async function EditDiaryPage({ params }: PageProps) {
   await requireAuth();
+  const context = await getReadContext();
+  if (context.viewingOther) {
+    redirect('/dashboard');
+  }
   const { id } = await params;
   const diaryId = parseInt(id, 10);
 

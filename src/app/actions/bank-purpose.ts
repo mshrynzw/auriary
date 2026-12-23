@@ -33,10 +33,17 @@ function failure(code: string, message: string): ActionError {
 }
 
 export async function getBankPurposesAction(): Promise<{ purposes: BankPurpose[] } | ActionError> {
-  const { user } = await requireAuth();
+  const { getReadContext } = await import('@/lib/viewer');
+  const context = await getReadContext();
+  if (context.kind === 'none' || context.hideAll) {
+    return { purposes: [] };
+  }
+  if (context.kind === 'viewer' && !context.settings.share_income_expense_screen) {
+    return { purposes: [] };
+  }
   try {
     const db = await getDatabase();
-    return { purposes: await listBankPurposes(db, user.id) };
+    return { purposes: await listBankPurposes(db, context.userId) };
   } catch (error) {
     console.error('用途の取得に失敗しました', error instanceof Error ? error.message : 'unknown');
     return failure('INTERNAL_ERROR', '用途の取得に失敗しました');
